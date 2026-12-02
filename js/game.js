@@ -3,11 +3,11 @@
         let globalBackItemsDatabase = [];
         // Giữ nguyên từng dòng Input để chế độ “Theo thứ tự nhập” không ghép chéo hai mặt thẻ.
         let lessonItemsDatabase = [];
-        let isSpecialModeActive = false; 
-        let isProcessingModal = false; 
-        
+        let isSpecialModeActive = false;
+        let isProcessingModal = false;
+
         let DISPLAY_MODE = { front: 'both', back: 'full' };
-        let GLOBAL_GAME_TIME = 180; 
+        let GLOBAL_GAME_TIME = 180;
         let GLOBAL_TIMER_ENABLED = true;
         let ROUND_MODE = 'one-round';
         // random = trộn như cách chơi cũ; input-order = giữ nguyên từng dòng Input.
@@ -17,8 +17,8 @@
         let gameTimerInterval = null;
         let confettiInterval = null;
         let isGameStarted = false;
-        let tempoMultiplier = 1.0; 
-        
+        let tempoMultiplier = 1.0;
+
         let dynamicSpecialCards = JSON.parse(JSON.stringify(SPECIAL_CARDS_CONFIG));
 
         const gridBody = document.getElementById('data-grid-body');
@@ -192,11 +192,35 @@
         let soundEnabled = true;    // 🔊 hiệu ứng (SFX) — mặc định bật cho phiên mới
         let bgmEnabled = false;     // 🎵 nhạc nền (Music) — mặc định tắt, bấm nút 🎵 để bật
         let projectorMode = false;  // 📽️ chế độ máy chiếu
+        let bombFuseEnabled = true;
+        let bombFuseSeconds = 7;
+
+        function normalizeBombFuseSeconds(value) {
+            const parsed = Number(value);
+            if (!Number.isFinite(parsed)) return 7;
+            return Math.min(60, Math.max(1, parsed));
+        }
+
+        function syncBombFuseSettings() {
+            const toggle = document.getElementById('setting-bomb-fuse');
+            const seconds = document.getElementById('setting-bomb-fuse-seconds');
+            if (toggle) toggle.checked = bombFuseEnabled;
+            if (seconds) { seconds.value = bombFuseSeconds; seconds.disabled = !bombFuseEnabled; }
+        }
+
+        function syncShieldUI(teamId) {
+            const shield = document.getElementById(`${teamId}-shield-container`);
+            if (!shield) return;
+            shield.classList.toggle('opacity-100', teams[teamId].hasShield);
+            shield.classList.toggle('scale-100', teams[teamId].hasShield);
+            shield.classList.toggle('opacity-0', !teams[teamId].hasShield);
+            shield.classList.toggle('scale-150', !teams[teamId].hasShield);
+        }
 
         function autoSave() {
             const row0 = document.querySelector(`input[data-row="0"][data-col="0"]`);
             if(!row0) return; // Chưa render bảng
-            
+
             const newData = [];
             for(let i = 0; i < MAX_ROWS; i++) {
                 newData.push({
@@ -207,7 +231,7 @@
                     bTime: document.querySelector(`input[data-row="${i}"][data-col="4"]`).value
                 });
             }
-            
+
             const currentSettings = {
                 cardsCount: parseInt(document.getElementById('setting-cards-count').value),
                 displayMode: {
@@ -222,7 +246,9 @@
                 // Hai công tắc âm thanh độc lập.
                 sfxEnabled: soundEnabled,
                 bgmEnabled: bgmEnabled,
-                projectorMode: projectorMode
+                projectorMode: projectorMode,
+                bombFuseEnabled: bombFuseEnabled,
+                bombFuseSeconds: bombFuseSeconds
             };
 
             let STORAGE_KEY = window.INJECTED_GAME_STATE ? 'pokemonClashDataJSON_' + window.INJECTED_GAME_STATE.id : 'pokemonClashDataJSON_main';
@@ -250,7 +276,7 @@
             gridBody.innerHTML = '';
             for (let i = 0; i < MAX_ROWS; i++) {
                 const row = dataArray[i] || {};
-                
+
                 let fId = row.fId === 'undefined' || row.fId == null ? '' : row.fId;
                 let fWord = row.fWord === 'undefined' || row.fWord == null ? '' : row.fWord;
                 let bImgId = row.bImgId === 'undefined' || row.bImgId == null ? '' : row.bImgId;
@@ -350,11 +376,11 @@
             if (!savedDataStr && !window.INJECTED_GAME_STATE && SafeStore.get('pokemonClashDataJSON')) {
                 let oldData = SafeStore.get('pokemonClashDataJSON');
                 parsedData = JSON.parse(oldData);
-                
+
                 let oldFront = 'both', oldBack = 'full';
                 let oldDisp = SafeStore.get('pokemonClashDisplayMode');
                 if(oldDisp) { let d = JSON.parse(oldDisp); oldFront = d.front; oldBack = d.back; }
-                
+
                 let oldCards = 20;
                 let oldC = SafeStore.get('pokemonClashCardsCount');
                 if(oldC) oldCards = parseInt(oldC);
@@ -376,14 +402,14 @@
                     timerEnabled: oldEnabled,
                     scoreSettings: SCORE_SETTINGS
                 }));
-                
+
                 // Xóa key cũ dọn rác
                 SafeStore.remove('pokemonClashDataJSON');
                 SafeStore.remove('pokemonClashDisplayMode');
                 SafeStore.remove('pokemonClashCardsCount');
                 SafeStore.remove('pokemonClashGlobalTime');
                 SafeStore.remove('pokemonClashTimerEnabled');
-                
+
                 savedDataStr = oldData;
                 savedSettingsStr = SafeStore.get(SETTINGS_KEY);
             }
@@ -405,6 +431,8 @@
                 else if (s.audioMode) bgmEnabled = s.audioMode === 'game-and-music' || s.audioMode === 'bgm-only';
                 if (s.sfxEnabled === undefined && s.audioMode) soundEnabled = s.audioMode === 'sfx-only' || s.audioMode === 'game-and-music';
                 if (s.projectorMode !== undefined) setProjectorMode(!!s.projectorMode, true);
+                if (s.bombFuseEnabled !== undefined) bombFuseEnabled = !!s.bombFuseEnabled;
+                bombFuseSeconds = normalizeBombFuseSeconds(s.bombFuseSeconds === undefined ? 7 : s.bombFuseSeconds);
             } else if (window.INJECTED_GAME_STATE) {
                 CARDS_PER_TEAM = window.INJECTED_GAME_STATE.settings.cardsCount;
                 DISPLAY_MODE.front = window.INJECTED_GAME_STATE.settings.frontMode;
@@ -436,7 +464,8 @@
             if(document.getElementById('setting-global-time')) document.getElementById('setting-global-time').value = GLOBAL_GAME_TIME;
             if(document.getElementById('setting-round-mode')) document.getElementById('setting-round-mode').value = ROUND_MODE;
             if(document.getElementById('setting-card-order')) document.getElementById('setting-card-order').value = CARD_ORDER_MODE;
-            
+            syncBombFuseSettings();
+
             document.getElementById('val-posMin').innerText = SCORE_SETTINGS.posMin;
             document.getElementById('val-posMax').innerText = SCORE_SETTINGS.posMax;
             document.getElementById('val-negMin').innerText = '-' + SCORE_SETTINGS.negMin;
@@ -467,7 +496,7 @@
                 // Một dòng có ít nhất một mặt là một thẻ học hợp lệ, giữ nguyên vị trí dòng.
                 if (fIdTrimmed || fWordTrimmed || bImgIdTrimmed || bTextTrimmed) lessonItemsDatabase.push({ front, back });
             });
-            
+
             renderGrid(parsedData);
             scheduleMissingCheck(); // quét ID thiếu ảnh sau khi bảng vẽ xong
         }
@@ -479,19 +508,19 @@
             if (!idStr || idStr.trim() === "") return '';
             const ids = idStr.split(',').map(s => s.trim()).filter(s => s);
             if (ids.length === 0) return '';
-            
+
             const imgElements = ids.map(id => {
                 let src = imagesPool[id] ? imagesPool[id] : `./Front-side/${id}.png`;
                 let onErrorAttr = imagesPool[id] ? `onerror="this.onerror=null; this.style.display='none'; this.nextElementSibling.style.display='flex';"` : `onerror="if(this.src.endsWith('.png')){this.src='./Front-side/${id}.jpg';}else if(this.src.endsWith('.jpg')){this.src='./Front-side/${id}.jpeg';}else{this.onerror=null; this.style.display='none'; this.nextElementSibling.style.display='flex';}"`;
                 return `
                 <div class="relative w-full h-full card-frame flex items-center justify-center p-1">
-                    <img src="${src}" class="w-full h-full object-contain drop-shadow-md z-10" alt="img" 
+                    <img src="${src}" class="w-full h-full object-contain drop-shadow-md z-10" alt="img"
                          ${onErrorAttr}>
                     <div class="hidden flex-col items-center justify-center w-full h-full absolute inset-0 text-slate-400 text-[9px] text-center font-bold z-0 bg-slate-50 rounded"><span>Missing<br>${id}</span></div>
                 </div>
                 `;
             }).join('');
-            
+
             return `<div class="flex flex-row items-center justify-center gap-1 w-full h-full">${imgElements}</div>`;
         }
 
@@ -499,26 +528,26 @@
             if (!imgIdStr || imgIdStr.trim() === "") return '';
             const ids = imgIdStr.split(',').map(s => s.trim()).filter(s => s);
             if (ids.length === 0) return '';
-            
+
             const imgElements = ids.map(id => {
                 let src = imagesPool[id] ? imagesPool[id] : `./Back-side/${id}.png`;
                 let onErrorAttr = imagesPool[id] ? `onerror="this.onerror=null; this.style.display='none'; this.nextElementSibling.style.display='flex';"` : `onerror="if(this.src.endsWith('.png')){this.src='./Back-side/${id}.jpg';}else if(this.src.endsWith('.jpg')){this.src='./Back-side/${id}.jpeg';}else{this.onerror=null; this.style.display='none'; this.nextElementSibling.style.display='flex';}"`;
                 return `
                 <div class="relative w-full h-full card-frame flex items-center justify-center">
-                    <img src="${src}" class="max-w-full max-h-full object-contain opacity-95 z-10 drop-shadow-sm" alt="img" 
+                    <img src="${src}" class="max-w-full max-h-full object-contain opacity-95 z-10 drop-shadow-sm" alt="img"
                          ${onErrorAttr}>
                     <div class="hidden flex-col items-center justify-center h-full text-slate-400 w-full absolute inset-0 bg-slate-100 z-0 rounded"><span class="text-xl mb-1">🖼️</span><span class="text-[8px] font-bold">${id}</span></div>
                 </div>
                 `;
             }).join('');
-            
+
             return `<div class="flex flex-row items-center justify-center gap-2 w-full h-full overflow-hidden p-1">${imgElements}</div>`;
         }
 
         function getResponsiveText(word, isPill) {
             const hasSpace = word.trim().includes(' ');
             const colorClass = isPill ? 'text-slate-800' : 'text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]';
-            
+
             if (hasSpace) {
                 const sizeCqi = isPill ? 14 : 20;
                 const sizePx = isPill ? 14 : 28;
@@ -536,7 +565,7 @@
         document.getElementById('btn-close-settings').addEventListener('click', () => {
             document.getElementById('settings-modal').classList.add('hidden'); document.getElementById('settings-modal').classList.remove('flex');
         });
-        
+
         document.getElementById('btn-clear-table').addEventListener('click', function() {
             const colToClear = document.getElementById('clear-column-select').value;
             if (colToClear === 'all') {
@@ -546,7 +575,7 @@
                 const inputs = document.querySelectorAll(`#data-grid-body input[data-col="${colToClear}"]`);
                 inputs.forEach(input => input.value = '');
             }
-            
+
             autoSave();
             const originalText = this.innerText;
             this.innerText = 'Đã Xóa ✓';
@@ -571,14 +600,14 @@
 
             let rowIndex = 0;
             let step = start <= end ? 1 : -1;
-            
+
             for (let num = start; (step === 1 ? num <= end : num >= end); num += step) {
                 if (rowIndex >= MAX_ROWS) break;
                 const input = document.querySelector(`input[data-row="${rowIndex}"][data-col="${col}"]`);
                 if (input) input.value = num;
                 rowIndex++;
             }
-            
+
             autoSave();
             const originalText = this.innerText;
             this.innerText = 'Đã Rải Số ✓';
@@ -607,7 +636,7 @@
                 const col2 = document.querySelector(`input[data-row="${i}"][data-col="2"]`).value.trim();
                 const col3 = document.querySelector(`input[data-row="${i}"][data-col="3"]`).value.trim();
                 const timeInput = document.querySelector(`input[data-row="${i}"][data-col="4"]`);
-                
+
                 if (col0 !== '' || col1 !== '' || col2 !== '' || col3 !== '') {
                     timeInput.value = fixedTime;
                     fillCount++;
@@ -618,7 +647,7 @@
                 alert("Bảng dữ liệu trống, vui lòng nhập dữ liệu thẻ trước!");
                 return;
             }
-            
+
             autoSave();
             const originalText = this.innerText;
             this.innerText = 'Đã Điền Time ✓';
@@ -637,7 +666,7 @@
             ROUND_MODE = (document.getElementById('setting-round-mode') || {}).value || 'one-round';
             CARD_ORDER_MODE = (document.getElementById('setting-card-order') || {}).value || 'random';
             autoSave();
-            document.getElementById('settings-modal').classList.add('hidden'); 
+            document.getElementById('settings-modal').classList.add('hidden');
             document.getElementById('settings-modal').classList.remove('flex');
             loadData(); initGame();
         });
@@ -667,7 +696,7 @@
             }
         }
         document.getElementById('btn-score-settings').addEventListener('click', () => openSettingsModal(true));
-        
+
         window.updateScoreSetting = function(key, delta) {
             // Chuẩn hoá ngưỡng tiến hoá (cài đặt lưu từ bản cũ chưa có 2 trường này)
             const th0 = evoThresholds();
@@ -675,7 +704,7 @@
             if (SCORE_SETTINGS.evoLv3 === undefined) SCORE_SETTINGS.evoLv3 = th0.lv3;
 
             let newVal = SCORE_SETTINGS[key] + delta;
-            
+
             if (key === 'posMin') {
                 if (newVal < 10) newVal = 10;
                 if (newVal > SCORE_SETTINGS.posMax) newVal = SCORE_SETTINGS.posMax;
@@ -697,7 +726,7 @@
             }
 
             SCORE_SETTINGS[key] = newVal;
-            
+
             document.getElementById('val-posMin').innerText = SCORE_SETTINGS.posMin;
             document.getElementById('val-posMax').innerText = SCORE_SETTINGS.posMax;
             document.getElementById('val-negMin').innerText = '-' + SCORE_SETTINGS.negMin;
@@ -716,7 +745,7 @@
             dynamicSpecialCards.forEach((card, index) => {
                 const isGood = (card.type === 'buff');
                 const glowClass = isGood ? 'angel-glow text-yellow-300' : 'ghost-glow text-purple-300';
-                
+
                 const cardDiv = document.createElement('div');
                 cardDiv.className = `flex items-center justify-between p-3 rounded-xl bg-slate-900/80 border-2 ${glowClass} transition-transform hover:scale-105`;
                 cardDiv.innerHTML = `
@@ -757,7 +786,7 @@
             if (indicator) indicator.className = "absolute -bottom-0 -right-0 w-3.5 h-3.5 rounded-full border-2 border-slate-800 bg-red-500 transition-colors pointer-events-none z-50";
             const glow = document.getElementById('pokeball-glow');
             if (glow) glow.style.opacity = "0";
-            
+
             document.getElementById('special-cards-modal').classList.add('hidden');
             document.getElementById('special-cards-modal').classList.remove('flex');
             initGame();
@@ -769,7 +798,7 @@
             if (indicator) indicator.className = "absolute -bottom-0 -right-0 w-3.5 h-3.5 rounded-full border-2 border-slate-800 bg-green-500 transition-colors animate-pulse pointer-events-none z-50";
             const glow = document.getElementById('pokeball-glow');
             if (glow) glow.style.opacity = "1";
-            
+
             document.getElementById('special-cards-modal').classList.add('hidden');
             document.getElementById('special-cards-modal').classList.remove('flex');
             initGame();
@@ -827,12 +856,15 @@
         function finishSkillAction() {
             clearInterval(skillActionTimer);
             skillActionTimer = null;
-            document.getElementById('skill-action-modal').classList.add('hidden');
+            const actionModal = document.getElementById('skill-action-modal');
+            actionModal.classList.remove('team-challenge-active');
+            actionModal.classList.add('hidden');
             document.getElementById('skill-action-modal').classList.remove('flex');
         }
 
         function openSkillAction(content) {
             const actionModal = document.getElementById('skill-action-modal');
+            actionModal.classList.remove('team-challenge-active');
             document.getElementById('skill-action-content').innerHTML = content;
             actionModal.classList.remove('hidden');
             actionModal.classList.add('flex');
@@ -882,6 +914,8 @@
             if (challengeRewardLocked !== null) return;
             skillActionBefore = scoreSnapshot();
             openSkillAction(`<div class="text-center"><h2 class="text-2xl md:text-3xl font-black text-yellow-300 tarot-font">TEAM CHALLENGE</h2><p class="mt-2 text-slate-300">✊ Rock &nbsp; ✋ Paper &nbsp; ✌️ Scissors</p><p class="mt-1 text-sm text-slate-400">Học sinh chơi oẳn tù tì. Quản trò bấm đội thắng.</p><div class="grid grid-cols-2 gap-3 mt-5">${teamChoiceMarkup('team1')}${teamChoiceMarkup('team2')}</div><div id="skill-reward-roller" class="reward-roller mt-4">?</div></div>`);
+            const actionModal = document.getElementById('skill-action-modal');
+            actionModal.classList.add('team-challenge-active');
             document.querySelectorAll('[data-winner]').forEach(button => button.addEventListener('click', () => {
                 if (challengeRewardLocked !== null) return;
                 const reward = lockReward();
@@ -977,94 +1011,94 @@
 
         function playSoundEffect(type) {
             if (!soundEnabled || !audioCtx) return;
-            const osc = audioCtx.createOscillator(); 
+            const osc = audioCtx.createOscillator();
             const gain = audioCtx.createGain();
-            osc.connect(gain); 
+            osc.connect(gain);
             gain.connect(audioCtx.destination);
 
             if (type === 'flip') {
-                osc.type = 'sine'; 
-                osc.frequency.setValueAtTime(600, audioCtx.currentTime); 
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(600, audioCtx.currentTime);
                 osc.frequency.exponentialRampToValueAtTime(1200, audioCtx.currentTime + 0.05);
-                gain.gain.setValueAtTime(0.1, audioCtx.currentTime); 
+                gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
                 gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.05);
-                osc.start(audioCtx.currentTime); 
+                osc.start(audioCtx.currentTime);
                 osc.stop(audioCtx.currentTime + 0.05);
             } else if (type === 'match') {
                 const notes = [523.25, 659.25, 783.99, 1046.50];
                 notes.forEach((freq, i) => {
-                    const o = audioCtx.createOscillator(); 
-                    const g = audioCtx.createGain(); 
-                    o.connect(g); 
-                    g.connect(audioCtx.destination); 
-                    o.type = 'square'; 
+                    const o = audioCtx.createOscillator();
+                    const g = audioCtx.createGain();
+                    o.connect(g);
+                    g.connect(audioCtx.destination);
+                    o.type = 'square';
                     o.frequency.value = freq;
-                    g.gain.setValueAtTime(0, audioCtx.currentTime + i * 0.1); 
-                    g.gain.linearRampToValueAtTime(0.1, audioCtx.currentTime + i * 0.1 + 0.02); 
+                    g.gain.setValueAtTime(0, audioCtx.currentTime + i * 0.1);
+                    g.gain.linearRampToValueAtTime(0.1, audioCtx.currentTime + i * 0.1 + 0.02);
                     g.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + i * 0.1 + 0.1);
-                    o.start(audioCtx.currentTime + i * 0.1); 
+                    o.start(audioCtx.currentTime + i * 0.1);
                     o.stop(audioCtx.currentTime + i * 0.1 + 0.1);
                 });
             } else if (type === 'mismatch') {
-                osc.type = 'sawtooth'; 
+                osc.type = 'sawtooth';
                 osc.frequency.setValueAtTime(300, audioCtx.currentTime);
-                osc.frequency.exponentialRampToValueAtTime(250, audioCtx.currentTime + 0.2); 
-                osc.frequency.setValueAtTime(250, audioCtx.currentTime + 0.25); 
-                osc.frequency.exponentialRampToValueAtTime(150, audioCtx.currentTime + 0.6); 
-                gain.gain.setValueAtTime(0, audioCtx.currentTime); 
-                gain.gain.linearRampToValueAtTime(0.1, audioCtx.currentTime + 0.05); 
-                gain.gain.setValueAtTime(0.1, audioCtx.currentTime + 0.2); 
-                gain.gain.linearRampToValueAtTime(0.0, audioCtx.currentTime + 0.25); 
-                gain.gain.linearRampToValueAtTime(0.1, audioCtx.currentTime + 0.3); 
+                osc.frequency.exponentialRampToValueAtTime(250, audioCtx.currentTime + 0.2);
+                osc.frequency.setValueAtTime(250, audioCtx.currentTime + 0.25);
+                osc.frequency.exponentialRampToValueAtTime(150, audioCtx.currentTime + 0.6);
+                gain.gain.setValueAtTime(0, audioCtx.currentTime);
+                gain.gain.linearRampToValueAtTime(0.1, audioCtx.currentTime + 0.05);
+                gain.gain.setValueAtTime(0.1, audioCtx.currentTime + 0.2);
+                gain.gain.linearRampToValueAtTime(0.0, audioCtx.currentTime + 0.25);
+                gain.gain.linearRampToValueAtTime(0.1, audioCtx.currentTime + 0.3);
                 gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.6);
-                osc.start(audioCtx.currentTime); 
+                osc.start(audioCtx.currentTime);
                 osc.stop(audioCtx.currentTime + 0.6);
-            } else if (type === 'skip') { 
-                osc.type = 'square'; 
-                osc.frequency.setValueAtTime(200, audioCtx.currentTime); 
-                gain.gain.setValueAtTime(0.05, audioCtx.currentTime); 
-                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1); 
-                osc.start(audioCtx.currentTime); 
+            } else if (type === 'skip') {
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(200, audioCtx.currentTime);
+                gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+                osc.start(audioCtx.currentTime);
                 osc.stop(audioCtx.currentTime + 0.1);
-            } else if (type === 'boom') { 
-                osc.type = 'sawtooth'; 
-                osc.frequency.setValueAtTime(100, audioCtx.currentTime); 
-                osc.frequency.exponentialRampToValueAtTime(10, audioCtx.currentTime + 1); 
-                gain.gain.setValueAtTime(0.5, audioCtx.currentTime); 
-                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 1); 
-                osc.start(audioCtx.currentTime); 
+            } else if (type === 'boom') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(100, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(10, audioCtx.currentTime + 1);
+                gain.gain.setValueAtTime(0.5, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 1);
+                osc.start(audioCtx.currentTime);
                 osc.stop(audioCtx.currentTime + 1);
             } else if (type === 'tick') {
-                osc.type = 'sine'; 
-                osc.frequency.setValueAtTime(800, audioCtx.currentTime); 
-                gain.gain.setValueAtTime(0.1, audioCtx.currentTime); 
-                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.05); 
-                osc.start(audioCtx.currentTime); 
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(800, audioCtx.currentTime);
+                gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.05);
+                osc.start(audioCtx.currentTime);
                 osc.stop(audioCtx.currentTime + 0.05);
             } else if (type === 'defuse') {
-                osc.type = 'triangle'; 
-                osc.frequency.setValueAtTime(800, audioCtx.currentTime); 
-                osc.frequency.exponentialRampToValueAtTime(2000, audioCtx.currentTime + 0.3); 
-                gain.gain.setValueAtTime(0, audioCtx.currentTime); 
-                gain.gain.linearRampToValueAtTime(0.2, audioCtx.currentTime + 0.05); 
-                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5); 
-                osc.start(audioCtx.currentTime); 
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(800, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(2000, audioCtx.currentTime + 0.3);
+                gain.gain.setValueAtTime(0, audioCtx.currentTime);
+                gain.gain.linearRampToValueAtTime(0.2, audioCtx.currentTime + 0.05);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);
+                osc.start(audioCtx.currentTime);
                 osc.stop(audioCtx.currentTime + 0.5);
             } else if (type === 'win') {
-                stopMusic(); 
-                const chord = [261.63, 329.63, 392.00, 523.25, 659.25, 783.99]; 
+                stopMusic();
+                const chord = [261.63, 329.63, 392.00, 523.25, 659.25, 783.99];
                 let time = audioCtx.currentTime;
                 chord.forEach((freq, i) => {
-                    const o = audioCtx.createOscillator(); 
-                    const g = audioCtx.createGain(); 
-                    o.connect(g); 
-                    g.connect(audioCtx.destination); 
-                    o.type = 'triangle'; 
+                    const o = audioCtx.createOscillator();
+                    const g = audioCtx.createGain();
+                    o.connect(g);
+                    g.connect(audioCtx.destination);
+                    o.type = 'triangle';
                     o.frequency.value = freq;
-                    g.gain.setValueAtTime(0, time + i * 0.08); 
-                    g.gain.linearRampToValueAtTime(0.2, time + i * 0.08 + 0.02); 
-                    g.gain.exponentialRampToValueAtTime(0.001, time + i * 0.08 + 0.8); 
-                    o.start(time + i * 0.08); 
+                    g.gain.setValueAtTime(0, time + i * 0.08);
+                    g.gain.linearRampToValueAtTime(0.2, time + i * 0.08 + 0.02);
+                    g.gain.exponentialRampToValueAtTime(0.001, time + i * 0.08 + 0.8);
+                    o.start(time + i * 0.08);
                     o.stop(time + i * 0.08 + 0.8);
                 });
             }
@@ -1100,18 +1134,21 @@
         function syncSettingsToggles() {
             updateSoundIcons();
             const c = document.getElementById('setting-projector'); if (c) c.checked = projectorMode;
+            syncBombFuseSettings();
         }
         const soundButton = document.getElementById('btn-sound');
         if (soundButton) soundButton.addEventListener('click', () => setBackgroundMusic(!bgmEnabled, true));
 
         // Settings remains available and stays synchronized with the direct music button.
-        [['setting-sfx'], ['setting-bgm'], ['setting-projector']].forEach(([id]) => {
+        [['setting-sfx'], ['setting-bgm'], ['setting-projector'], ['setting-bomb-fuse'], ['setting-bomb-fuse-seconds']].forEach(([id]) => {
             const el = document.getElementById(id);
             if (!el) return;
             el.addEventListener('change', () => {
                 if (id === 'setting-sfx') setSoundEffects(el.checked, true);
                 if (id === 'setting-bgm') setBackgroundMusic(el.checked, true);
                 if (id === 'setting-projector') setProjectorMode(el.checked);
+                if (id === 'setting-bomb-fuse') { bombFuseEnabled = el.checked; syncBombFuseSettings(); autoSave(); }
+                if (id === 'setting-bomb-fuse-seconds') { bombFuseSeconds = normalizeBombFuseSeconds(el.value); syncBombFuseSettings(); autoSave(); }
             });
         });
 
@@ -1135,7 +1172,7 @@
         let scoreHistory = []; // {time, teamId, label, before:{t1,t2}, after:{t1,t2}}
         const escHtml = (s) => String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
         const nowTime = () => new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
-        const scoreSnapshot = () => ({ t1: teams.team1.score, t2: teams.team2.score });
+        const scoreSnapshot = () => ({ t1: teams.team1.score, t2: teams.team2.score, shield1: teams.team1.hasShield, shield2: teams.team2.hasShield });
 
         function pushHistory(entry) {
             scoreHistory.push(entry);
@@ -1162,6 +1199,9 @@
             const h = scoreHistory.pop();
             teams.team1.score = h.before.t1;
             teams.team2.score = h.before.t2;
+            teams.team1.hasShield = !!h.before.shield1;
+            teams.team2.hasShield = !!h.before.shield2;
+            syncShieldUI('team1'); syncShieldUI('team2');
             teams.team1.scoreEl.innerText = teams.team1.score;
             teams.team2.scoreEl.innerText = teams.team2.score;
             updateEvolution('team1');
@@ -1313,37 +1353,37 @@
         }
 
         function populateSelects() {
-            const s1 = document.getElementById('team1-select'); 
+            const s1 = document.getElementById('team1-select');
             const s2 = document.getElementById('team2-select');
-            s1.innerHTML = ''; 
+            s1.innerHTML = '';
             s2.innerHTML = '';
             POKEMON_TEAMS.forEach(p => {
                 const identity = getIdentityForConfig(p);
                 s1.add(new Option(`TEAM ${identity.name}`, p.id));
                 s2.add(new Option(`TEAM ${identity.name}`, p.id));
-                s1.options[s1.options.length-1].className = "bg-slate-800 text-white"; 
+                s1.options[s1.options.length-1].className = "bg-slate-800 text-white";
                 s2.options[s2.options.length-1].className = "bg-slate-800 text-white";
             });
-            s1.value = teams.team1.config.id; 
+            s1.value = teams.team1.config.id;
             s2.value = teams.team2.config.id;
-            s1.addEventListener('change', (e) => { 
-                teams.team1.config = POKEMON_TEAMS.find(p => p.id === e.target.value); 
+            s1.addEventListener('change', (e) => {
+                teams.team1.config = POKEMON_TEAMS.find(p => p.id === e.target.value);
                 teams.team1.hasShield = false;
                 document.getElementById('team1-shield-container').classList.remove('opacity-100', 'scale-100');
                 document.getElementById('team1-shield-container').classList.add('opacity-0', 'scale-150');
-                applyTheme('team1'); 
+                applyTheme('team1');
             });
-            s2.addEventListener('change', (e) => { 
-                teams.team2.config = POKEMON_TEAMS.find(p => p.id === e.target.value); 
+            s2.addEventListener('change', (e) => {
+                teams.team2.config = POKEMON_TEAMS.find(p => p.id === e.target.value);
                 teams.team2.hasShield = false;
                 document.getElementById('team2-shield-container').classList.remove('opacity-100', 'scale-100');
                 document.getElementById('team2-shield-container').classList.add('opacity-0', 'scale-150');
-                applyTheme('team2'); 
+                applyTheme('team2');
             });
         }
 
         function distributeSpecialCards() {
-            teams.team1.specialMap = {}; 
+            teams.team1.specialMap = {};
             teams.team2.specialMap = {};
             if (!isSpecialModeActive) return;
 
@@ -1354,15 +1394,15 @@
                     else badCards.push(card);
                 }
             });
-            
-            goodCards.sort(() => Math.random() - 0.5); 
+
+            goodCards.sort(() => Math.random() - 0.5);
             badCards.sort(() => Math.random() - 0.5);
 
             const assignToTeam = (teamId, cardObj) => {
                 if (!cardObj) return;
                 let availableSlots = [];
-                for(let i = 0; i < CARDS_PER_TEAM; i++) { 
-                    if(!teams[teamId].specialMap[i]) availableSlots.push(i); 
+                for(let i = 0; i < CARDS_PER_TEAM; i++) {
+                    if(!teams[teamId].specialMap[i]) availableSlots.push(i);
                 }
                 if(availableSlots.length > 0) {
                     let randomSlot = availableSlots[Math.floor(Math.random() * availableSlots.length)];
@@ -1377,8 +1417,8 @@
         }
 
         function generateDynamicValue(teamId) {
-            const current = teams[teamId]; 
-            const other = teams[teamId === 'team1' ? 'team2' : 'team1']; 
+            const current = teams[teamId];
+            const other = teams[teamId === 'team1' ? 'team2' : 'team1'];
             const diff = current.score - other.score;
 
             let validPos = [];
@@ -1389,24 +1429,24 @@
             for (let i = SCORE_SETTINGS.negMin; i <= SCORE_SETTINGS.negMax; i+=10) validNeg.push(-i);
             if (validNeg.length === 0) validNeg = [-10];
 
-            let max_v = other.score - current.score + 30; 
+            let max_v = other.score - current.score + 30;
             let min_v = other.score - current.score - 30;
 
-            let availablePos = validPos.filter(v => v <= max_v && v >= min_v); 
+            let availablePos = validPos.filter(v => v <= max_v && v >= min_v);
             let availableNeg = validNeg.filter(v => v <= max_v && v >= min_v);
 
-            if (availablePos.length === 0) availablePos = validPos.slice(0, Math.max(1, Math.floor(validPos.length/2))); 
-            if (availableNeg.length === 0) availableNeg = validNeg.slice(0, Math.max(1, Math.floor(validNeg.length/2))); 
+            if (availablePos.length === 0) availablePos = validPos.slice(0, Math.max(1, Math.floor(validPos.length/2)));
+            if (availableNeg.length === 0) availableNeg = validNeg.slice(0, Math.max(1, Math.floor(validNeg.length/2)));
 
             let isNegative = false;
             if (current.flipped > 0) {
-                if (diff > 20) isNegative = Math.random() < 0.8; 
-                else if (diff < -20) isNegative = Math.random() < 0.1; 
-                else isNegative = Math.random() < 0.3; 
+                if (diff > 20) isNegative = Math.random() < 0.8;
+                else if (diff < -20) isNegative = Math.random() < 0.1;
+                else isNegative = Math.random() < 0.3;
             }
-            
-            return isNegative 
-                ? availableNeg[Math.floor(Math.random() * availableNeg.length)] 
+
+            return isNegative
+                ? availableNeg[Math.floor(Math.random() * availableNeg.length)]
                 : availablePos[Math.floor(Math.random() * availablePos.length)];
         }
 
@@ -1453,9 +1493,9 @@
         }
 
         function renderBoard(teamId) {
-            const board = teams[teamId].board; 
-            
-            let gridClass = 'grid-cols-4 sm:grid-cols-5'; 
+            const board = teams[teamId].board;
+
+            let gridClass = 'grid-cols-4 sm:grid-cols-5';
             if (CARDS_PER_TEAM === 9) gridClass = 'grid-cols-3';
             else if (CARDS_PER_TEAM === 12) gridClass = 'grid-cols-3 sm:grid-cols-4';
             else if (CARDS_PER_TEAM === 16) gridClass = 'grid-cols-4';
@@ -1471,7 +1511,7 @@
             const cardRowsForHeight = (CARDS_PER_TEAM === 9) ? 3 : (CARDS_PER_TEAM === 12) ? 3 : 4;
             board.style.setProperty('--card-rows', cardRowsForHeight);
             board.innerHTML = '';
-            
+
             const cardSequence = buildCardSequence();
 
             for (let i = 0; i < CARDS_PER_TEAM; i++) {
@@ -1481,9 +1521,9 @@
                 const pair = normalizeCardPair(cardSequence[i] || {});
                 const frontItem = pair.frontItem;
                 const backItem = pair.backItem;
-                
+
                 const cover = document.createElement('div'); cover.className = `absolute inset-0 backface-hidden rounded-lg card-cover theme-card bg-white`;
-                
+
                 let frontContentHTML = '';
                 const hasImg = !!(frontItem.idStr && frontItem.idStr.trim());
                 const hasWord = !!(frontItem.word && frontItem.word.trim());
@@ -1519,9 +1559,9 @@
                 }
 
                 cover.innerHTML = frontContentHTML;
-                
-                const revealed = document.createElement('div'); 
-                revealed.className = `absolute inset-0 backface-hidden rotate-y-180 rounded-lg card-revealed bg-slate-200 border-slate-400`; 
+
+                const revealed = document.createElement('div');
+                revealed.className = `absolute inset-0 backface-hidden rotate-y-180 rounded-lg card-revealed bg-slate-200 border-slate-400`;
                 revealed.innerHTML = `<div class="w-full h-full flex items-center justify-center text-xs text-slate-500 font-bold">Flipped</div>`;
 
                 const badge = document.createElement('div');
@@ -1530,15 +1570,15 @@
                 badge.className = `absolute top-1 sm:top-1.5 md:top-2 left-1/2 transform -translate-x-1/2 bg-white font-black text-slate-800 text-xs sm:text-sm md:text-base w-6 h-6 sm:w-7 sm:h-7 md:w-8 md:h-8 lg:w-9 lg:h-9 rounded-full flex items-center justify-center shadow-md border-[1.5px] sm:border-2 theme-index-badge z-30 tarot-font leading-none backface-hidden`;
                 badge.innerHTML = i + 1;
 
-                inner.appendChild(cover); 
-                inner.appendChild(revealed); 
-                inner.appendChild(badge); 
-                card.appendChild(inner); 
+                inner.appendChild(cover);
+                inner.appendChild(revealed);
+                inner.appendChild(badge);
+                card.appendChild(inner);
                 board.appendChild(card);
 
                 card.addEventListener('click', () => {
                     if (isGameOver || card.classList.contains('flipped')) return;
-                    
+
                     if (!isGameStarted) {
                         if (GLOBAL_TIMER_ENABLED) {
                             startGameGlobalTimer();
@@ -1549,14 +1589,14 @@
                     }
 
                     playSoundEffect('flip');
-                    
+
                     let cardData;
                     if (isSpecialModeActive && teams[teamId].specialMap[i]) {
                         cardData = { type: 'special', config: teams[teamId].specialMap[i] };
                     } else {
                         cardData = { type: 'normal', value: generateDynamicValue(teamId) };
                     }
-                    
+
                     openZoomModal(teamId, backItem, cardData, card, revealed);
                 });
             }
@@ -1574,26 +1614,26 @@
             const timerContainer = document.getElementById('game-timer-container');
 
             timerText.innerText = formatGameTime(currentGameTime);
-            
+
             const circumference = 283;
             const percent = currentGameTime / GLOBAL_GAME_TIME;
             timerProgress.style.strokeDashoffset = circumference - (percent * circumference);
 
             if (percent > 0.4) {
-                timerProgress.style.stroke = '#22c55e'; 
+                timerProgress.style.stroke = '#22c55e';
                 timerContainer.classList.remove('timer-urgent');
                 tempoMultiplier = 1.0;
             } else if (percent > 0.2) {
-                timerProgress.style.stroke = '#eab308'; 
+                timerProgress.style.stroke = '#eab308';
                 timerContainer.classList.remove('timer-urgent');
-                tempoMultiplier = 1.0; 
+                tempoMultiplier = 1.0;
             } else {
-                timerProgress.style.stroke = '#ef4444'; 
+                timerProgress.style.stroke = '#ef4444';
                 timerContainer.classList.add('timer-urgent');
-                tempoMultiplier = 0.75; 
-                
+                tempoMultiplier = 0.75;
+
                 if (soundEnabled && currentGameTime > 0 && currentGameTime % 2 === 0) {
-                    playSoundEffect('tick'); 
+                    playSoundEffect('tick');
                 }
             }
         }
@@ -1601,10 +1641,10 @@
         function startGameGlobalTimer() {
             if (isGameStarted) return;
             isGameStarted = true;
-            
+
             document.getElementById('global-status').style.display = 'none';
             document.getElementById('game-timer-container').classList.remove('hidden');
-            
+
             currentGameTime = GLOBAL_GAME_TIME;
             updateGlobalTimerUI();
 
@@ -1615,7 +1655,7 @@
 
                 if (currentGameTime <= 0) {
                     clearInterval(gameTimerInterval);
-                    triggerWinCelebration(true); 
+                    triggerWinCelebration(true);
                 }
             }, 1000);
         }
@@ -1639,20 +1679,20 @@
         }
 
         function openZoomModal(teamId, item, cardData, cardElement, revealedElement) {
-            isProcessingModal = false; 
+            isProcessingModal = false;
             currentActiveCard = { teamId, item, cardData, cardElement, revealedElement };
             const team = teams[teamId];
             const isSpecial = cardData.type === 'special';
-            const isPos = isSpecial ? cardData.config.type === 'buff' : cardData.value > 0; 
-            
+            const isPos = isSpecial ? cardData.config.type === 'buff' : cardData.value > 0;
+
             const mTitle = document.getElementById('modal-team-title');
             mTitle.innerText = `${team.config.name}'S TURN`; mTitle.style.color = team.config.main;
-            
+
             const mCard = document.getElementById('modal-card-content');
             mCard.style.borderColor = team.config.main; mCard.style.boxShadow = `0 0 50px rgba(${team.config.rgb}, 0.6)`;
-            
+
             const contentArea = document.getElementById('modal-content-area');
-            
+
             if (DISPLAY_MODE.back === 'full') {
                 contentArea.style.display = 'flex';
                 if (item.imgId && item.imgId.trim() !== "") {
@@ -1682,7 +1722,7 @@
                 contentArea.style.display = 'flex';
                 contentArea.innerHTML = `<div class="w-full h-full flex flex-col items-center justify-center p-8 card-paper rounded-xl border border-amber-900/10 shadow-inner"><p class="text-5xl md:text-7xl font-black text-slate-800 text-center leading-tight drop-shadow-md">${item.text}</p></div>`;
                 btnScoreContainer.className = "absolute top-0 right-0 transform translate-x-1/2 -translate-y-1/2 z-50 flex items-center justify-center";
-            } else { 
+            } else {
                 contentArea.style.display = 'none';
                 btnScoreContainer.className = "absolute inset-0 z-50 flex items-center justify-center";
             }
@@ -1696,7 +1736,7 @@
                 const isBuff = cardData.config.type === 'buff';
                 const bgCol = isBuff ? 'from-yellow-400 to-amber-600' : 'from-purple-500 to-indigo-600';
                 const glowEff = isBuff ? 'angel-glow' : 'ghost-glow';
-                
+
                 btnScoreContainer.innerHTML = `
                     <button id="btn-apply-score" class="relative ${scoreBtnSize} bg-gradient-to-br ${bgCol} text-white rounded-full flex flex-col items-center justify-center cursor-pointer hover:scale-110 active:scale-95 transition-all focus:outline-none ${glowEff}">
                         <span class="${iconSize} font-black drop-shadow-lg filter tracking-tighter">${cardData.config.icon}</span>
@@ -1722,8 +1762,9 @@
                 btnSkip.innerHTML = "<span class='inline-block text-6xl md:text-7xl drop-shadow-lg filter pointer-events-none'>🧜‍♀️</span>";
                 btnSkip.className = "absolute -bottom-12 md:-bottom-16 left-1/2 transform -translate-x-1/2 text-white bg-blue-500 hover:bg-blue-400 w-20 h-20 md:w-28 md:h-28 flex items-center justify-center rounded-full font-black shadow-[0_5px_25px_rgba(59,130,246,0.7)] z-[100] border-4 border-white transition-all animate-pulse active:scale-95 focus:outline-none cursor-pointer";
             } else if (isBomb) {
-                btnSkip.innerHTML = "<span class='inline-block transform -rotate-90 text-6xl md:text-7xl drop-shadow-lg filter pointer-events-none'>✂️</span>";
-                btnSkip.className = "absolute -bottom-12 md:-bottom-16 left-1/2 transform -translate-x-1/2 text-white bg-green-500 hover:bg-green-400 w-20 h-20 md:w-28 md:h-28 flex items-center justify-center rounded-full font-black shadow-[0_5px_25px_rgba(34,197,94,0.7)] z-[100] border-4 border-white transition-all animate-pulse active:scale-95 focus:outline-none cursor-pointer";
+                btnSkip.innerHTML = "<img src='assets/bomb-snow.jpg' alt='' class='pointer-events-none'>";
+                btnSkip.setAttribute('aria-label', 'Freeze bomb');
+                btnSkip.className = "bomb-freeze-button absolute -bottom-12 md:-bottom-16 left-1/2 transform -translate-x-1/2 text-white w-20 h-20 md:w-28 md:h-28 flex items-center justify-center rounded-full font-black z-[100] transition-all active:scale-95 focus:outline-none cursor-pointer";
             } else {
                 btnSkip.innerHTML = "SKIP";
                 btnSkip.className = "absolute -bottom-8 md:-bottom-12 left-1/2 transform -translate-x-1/2 text-white bg-slate-700 hover:bg-slate-600 px-10 py-2.5 rounded-full font-bold shadow-[0_5px_15px_rgba(0,0,0,0.5)] z-[100] border-2 border-slate-500 transition-colors text-lg md:text-xl tracking-wider uppercase active:scale-95 focus:outline-none cursor-pointer";
@@ -1747,71 +1788,73 @@
                 // NÚT ĐIỂM TRÒN + SKIP VẪN HIỂN THỊ bình thường (không ẩn)
                 btnScoreContainer.className = "absolute top-0 right-0 transform translate-x-1/2 -translate-y-1/2 z-50 flex items-center justify-center";
             }
-            
+
             clearInterval(bombInterval);
-            const fuseContainer = document.getElementById('fuse-container'); 
-            const fuseBar = document.getElementById('fuse-bar'); 
+            const fuseContainer = document.getElementById('fuse-container');
+            const fuseBar = document.getElementById('fuse-bar');
             const fuseText = document.getElementById('fuse-text');
-            
+            const edgeFuse = document.getElementById('bomb-edge-fuse');
+            const edgeFusePath = document.getElementById('bomb-edge-fuse-path');
+            const edgeEmber = document.getElementById('bomb-edge-ember');
+
             // Challenge/Bonus are organiser-driven skills, never timed lesson cards.
             const isTimedSkill = isDeferredSkillCard(cardData);
-            const timeLimit = isTimedSkill ? 0 : (parseFloat(item.time) || 0);
+            const bombFuseTime = isBomb && bombFuseEnabled ? normalizeBombFuseSeconds(bombFuseSeconds) : 0;
+            const timeLimit = bombFuseTime || (isTimedSkill ? 0 : (parseFloat(item.time) || 0));
+            const usesBombFuse = bombFuseTime > 0;
+            edgeFuse.classList.toggle('hidden', !usesBombFuse);
 
             const btnScore = btnScoreContainer.querySelector('#btn-apply-score');
-            
+
             if (btnScore) {
                 btnScore.addEventListener('click', (e) => { e.preventDefault(); applyScoreHandler(); });
                 btnScore.addEventListener('touchstart', (e) => { e.preventDefault(); applyScoreHandler(); }, { passive: false });
             }
 
             if (!isNaN(timeLimit) && timeLimit > 0) {
-                fuseContainer.classList.remove('hidden'); 
-                let timeLeft = timeLimit; 
-                let totalTime = timeLimit;
-                
-                fuseBar.style.width = '100%'; 
-                fuseBar.className = "h-full bg-green-500 transition-all duration-100 ease-linear ml-auto"; 
-                fuseText.innerText = `${timeLeft.toFixed(1)}s`;
-                
-                bombInterval = setInterval(() => {
-                    timeLeft -= 0.1;
-                    if (timeLeft <= 0) {
-                        timeLeft = 0; 
-                        clearInterval(bombInterval); 
-                        playSoundEffect('boom'); 
-                        
-                        if (isBomb || isNerf) {
-                            applyScoreHandler(); 
-                        } else {
-                            const modalCard = document.getElementById('modal-card-content'); 
-                            modalCard.classList.add('shake-screen');
-                            setTimeout(() => modalCard.classList.remove('shake-screen'), 500);
-                            skipHandler(false);
-                        }
-                    }
-                    const percent = (timeLeft / totalTime) * 100; 
-                    fuseBar.style.width = `${percent}%`; 
+                fuseContainer.classList.remove('hidden');
+                const totalTime = timeLimit;
+                const startedAt = performance.now();
+                fuseBar.style.width = '100%';
+                fuseBar.className = "h-full bg-green-500 transition-all duration-100 ease-linear ml-auto";
+                const updateFuse = () => {
+                    const elapsed = (performance.now() - startedAt) / 1000;
+                    const timeLeft = Math.max(0, totalTime - elapsed);
+                    const percent = (timeLeft / totalTime) * 100;
+                    fuseBar.style.width = `${percent}%`;
                     fuseText.innerText = `${timeLeft.toFixed(1)}s`;
-                    if (percent < 30) { 
-                        fuseBar.classList.replace('bg-yellow-400', 'bg-red-500'); 
-                        if (Math.floor(timeLeft * 10) % 2 === 0) playSoundEffect('tick');
-                    } else if (percent < 60) { 
-                        fuseBar.classList.replace('bg-green-500', 'bg-yellow-400'); 
+                    if (usesBombFuse) {
+                        edgeFuse.classList.toggle('urgent', percent < 30);
+                        edgeFusePath.style.strokeDasharray = `${100 - percent} 100`;
+                        edgeEmber.style.offsetPath = "path('M 2 98 L 2 3 L 96 3')";
+                        edgeEmber.style.offsetDistance = `${100 - percent}%`;
                     }
-                }, 100);
-            } else { 
-                fuseContainer.classList.add('hidden'); 
+                    if (percent < 30) { fuseBar.classList.replace('bg-yellow-400', 'bg-red-500'); if (Math.floor(timeLeft * 10) % 2 === 0) playSoundEffect('tick'); }
+                    else if (percent < 60) fuseBar.classList.replace('bg-green-500', 'bg-yellow-400');
+                    if (timeLeft <= 0) {
+                        clearInterval(bombInterval);
+                        if (isBomb) resolveBombFuse();
+                        else if (isNerf) applyScoreHandler();
+                        else { const modalCard = document.getElementById('modal-card-content'); modalCard.classList.add('shake-screen'); setTimeout(() => modalCard.classList.remove('shake-screen'), 500); skipHandler(false); }
+                    }
+                };
+                updateFuse();
+                bombInterval = setInterval(updateFuse, 100);
+            } else {
+                fuseContainer.classList.add('hidden');
+                edgeFuse.classList.add('hidden');
             }
-            modal.classList.remove('hidden'); 
+            modal.classList.remove('hidden');
             modal.classList.add('flex');
         }
 
-        function closeZoomModal() { 
+        function closeZoomModal() {
             isProcessingModal = false;
-            clearInterval(bombInterval); 
-            modal.classList.add('hidden'); 
-            modal.classList.remove('flex'); 
-            currentActiveCard = null; 
+            clearInterval(bombInterval);
+            document.getElementById('bomb-edge-fuse').classList.add('hidden');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            currentActiveCard = null;
         }
 
         function triggerShieldBreak(teamId) {
@@ -1827,10 +1870,10 @@
             const currentTeam = teams[teamId];
             const otherTeamId = teamId === 'team1' ? 'team2' : 'team1';
             const otherTeam = teams[otherTeamId];
-            
-            let floatText = ''; 
+
+            let floatText = '';
             let isSuccessful = true;
-            
+
             const config = SPECIAL_CARDS_CONFIG.find(c => c.id === actionId);
             if(!config) return { floatText: 'LỖI!', isSuccessful: false, actionClass: 'nerf' };
 
@@ -1868,13 +1911,13 @@
 
             switch(true) {
                 case actionId === 'DOUBLE':
-                    currentTeam.score *= 2; 
+                    currentTeam.score *= 2;
                     floatText = 'DOUBLE! ✨';
                     break;
                 case actionId === 'SHIELD':
                     currentTeam.hasShield = true;
                     const sUI = document.getElementById(`${teamId}-shield-container`);
-                    sUI.classList.remove('opacity-0', 'scale-150'); 
+                    sUI.classList.remove('opacity-0', 'scale-150');
                     sUI.classList.add('opacity-100', 'scale-100');
                     floatText = 'SHIELD ON! 🛡️';
                     break;
@@ -1895,6 +1938,12 @@
             return { floatText, isSuccessful, actionClass: config.type };
         }
 
+        function resolveBombFuse() {
+            if (!currentActiveCard || isProcessingModal) return;
+            playSoundEffect('boom');
+            applyScoreHandler();
+        }
+
         function applyScoreHandler() {
             if (!currentActiveCard || isProcessingModal) return;
             isProcessingModal = true;
@@ -1904,22 +1953,22 @@
             const { teamId, item, cardData, cardElement, revealedElement } = currentActiveCard;
             const isSpecial = cardData.type === 'special';
             const isPos = isSpecial ? cardData.config.type === 'buff' : cardData.value > 0;
-            
+
             let themeClass = isPos ? 'bg-type-positive' : 'bg-type-negative';
-            if (isSpecial) { 
-                themeClass = cardData.config.type === 'buff' ? 'bg-type-special-buff' : 'bg-type-special-attack'; 
+            if (isSpecial) {
+                themeClass = cardData.config.type === 'buff' ? 'bg-type-special-buff' : 'bg-type-special-attack';
             }
 
             revealedElement.className = `absolute inset-0 backface-hidden rotate-y-180 rounded-lg card-revealed ${themeClass}`;
-            
-            let cardValueText = ''; 
+
+            let cardValueText = '';
             let textCol = '';
-            if (isSpecial) { 
-                cardValueText = Array.from(cardData.config.icon).slice(0, 2).join(''); 
-                textCol = 'text-yellow-600'; 
-            } else { 
-                cardValueText = `${cardData.value > 0 ? '+' : ''}${cardData.value}`; 
-                textCol = cardData.value > 0 ? 'text-green-600' : 'text-red-600'; 
+            if (isSpecial) {
+                cardValueText = Array.from(cardData.config.icon).slice(0, 2).join('');
+                textCol = 'text-yellow-600';
+            } else {
+                cardValueText = `${cardData.value > 0 ? '+' : ''}${cardData.value}`;
+                textCol = cardData.value > 0 ? 'text-green-600' : 'text-red-600';
             }
 
             let innerHTMLStr = '';
@@ -1974,7 +2023,7 @@
             }
             revealedElement.innerHTML = innerHTMLStr;
 
-            let floatText = ''; 
+            let floatText = '';
             let isGoodOutcome = true;
 
             if (isSpecial) {
@@ -1985,22 +2034,31 @@
                 if (result.deferred) return;
                 teams[teamId].stats.special++;      // Task 8: thống kê lá bài đặc biệt
             } else {
-                teams[teamId].score += cardData.value;
-                floatText = `${cardData.value > 0 ? '+' : ''}${cardData.value}`;
-                isGoodOutcome = cardData.value > 0;
-                if (cardData.value > 0) teams[teamId].stats.correct++;   // Task 8: đúng (+ điểm)
-                else teams[teamId].stats.wrong++;                        // Task 8: sai (− điểm / bom)
+                const isBomb = cardData.value < 0;
+                if (isBomb && teams[teamId].hasShield) {
+                    teams[teamId].hasShield = false;
+                    triggerShieldBreak(teamId);
+                    playSoundEffect('defuse');
+                    floatText = 'BLOCKED! 🛡️';
+                    isGoodOutcome = true;
+                } else {
+                    teams[teamId].score += cardData.value;
+                    floatText = `${cardData.value > 0 ? '+' : ''}${cardData.value}`;
+                    isGoodOutcome = cardData.value > 0;
+                }
+                if (cardData.value > 0) teams[teamId].stats.correct++;
+                else teams[teamId].stats.wrong++;
             }
 
-            teams[teamId].flipped++; 
-            teams[teamId].flippedEl.innerText = teams[teamId].flipped; 
+            teams[teamId].flipped++;
+            teams[teamId].flippedEl.innerText = teams[teamId].flipped;
             cardElement.classList.add('flipped');
-            cardElement.style.order = "1"; 
-            
-            teams.team1.scoreEl.innerText = teams.team1.score; 
+            cardElement.style.order = "1";
+
+            teams.team1.scoreEl.innerText = teams.team1.score;
             teams.team1.scoreEl.classList.remove('animate-pop'); void teams.team1.scoreEl.offsetWidth; teams.team1.scoreEl.classList.add('animate-pop');
-            
-            teams.team2.scoreEl.innerText = teams.team2.score; 
+
+            teams.team2.scoreEl.innerText = teams.team2.score;
             teams.team2.scoreEl.classList.remove('animate-pop'); void teams.team2.scoreEl.offsetWidth; teams.team2.scoreEl.classList.add('animate-pop');
 
             // Tiến hoá Pokémon theo điểm (Lô 1 - Task 2)
@@ -2017,28 +2075,28 @@
             });
 
             if(isGoodOutcome) {
-                playSoundEffect('match'); 
+                playSoundEffect('match');
                 triggerAvatarEffect(teamId, true);
                 showFloatingPoint(cardElement, floatText, isSpecial);
-                closeZoomModal(); 
+                closeZoomModal();
                 checkEndGame();
             } else {
                 playSoundEffect('boom');
-                const modalCard = document.getElementById('modal-card-content'); 
+                const modalCard = document.getElementById('modal-card-content');
                 modalCard.classList.add('shake-screen');
                 const btnScoreContainer = document.getElementById('btn-apply-score-container');
                 const core = document.createElement('div'); core.className = 'explosion-core';
                 const ring = document.createElement('div'); ring.className = 'explosion-ring';
-                btnScoreContainer.appendChild(core); 
+                btnScoreContainer.appendChild(core);
                 btnScoreContainer.appendChild(ring);
 
                 triggerAvatarEffect(teamId, false);
                 showFloatingPoint(cardElement, floatText, isSpecial);
-                
-                setTimeout(() => { 
-                    modalCard.classList.remove('shake-screen'); 
-                    closeZoomModal(); 
-                    checkEndGame(); 
+
+                setTimeout(() => {
+                    modalCard.classList.remove('shake-screen');
+                    closeZoomModal();
+                    checkEndGame();
                 }, EFFECT_SETTINGS.explosionDelayMs);
             }
         }
@@ -2054,12 +2112,12 @@
             const isPos = cardData.type === 'special' ? cardData.config.type === 'buff' : cardData.value > 0;
 
             if (isManualDefuse && (isBomb || isNerf)) {
-                playSoundEffect('defuse'); 
+                playSoundEffect('defuse');
                 const btnScore = document.getElementById('btn-apply-score');
                 if (btnScore) {
-                    btnScore.classList.remove('bomb-active', 'hover:scale-110', 'active:scale-95'); 
+                    btnScore.classList.remove('bomb-active', 'hover:scale-110', 'active:scale-95');
                     btnScore.classList.add('freeze-bomb');
-                    const sparks = btnScore.querySelectorAll('.spark-fx'); 
+                    const sparks = btnScore.querySelectorAll('.spark-fx');
                     sparks.forEach(s => s.style.display = 'none');
 
                     const scoreSpan = btnScore.querySelector('span.text-red-500');
@@ -2072,16 +2130,16 @@
                     shockwave.className = 'freeze-shockwave';
                     btnScore.appendChild(shockwave);
 
-                    const numSpikes = 6 + Math.floor(Math.random() * 3); 
+                    const numSpikes = 6 + Math.floor(Math.random() * 3);
                     for (let i = 0; i < numSpikes; i++) {
                         const wrapper = document.createElement('div');
                         wrapper.className = 'ice-spike-wrapper';
                         const angle = (i * (360 / numSpikes)) + (Math.random() * 20 - 10);
                         wrapper.style.transform = `rotate(${angle}deg)`;
-                        
+
                         const width = 25 + Math.random() * 15;
-                        const height = 70 + Math.random() * 50; 
-                        
+                        const height = 70 + Math.random() * 50;
+
                         wrapper.innerHTML = `<div class="ice-spike-inner" style="width: ${width}px; height: ${height}px; bottom: 40%; left: calc(50% - ${width/2}px); animation-delay: ${Math.random() * 0.2}s"></div>`;
                         btnScore.appendChild(wrapper);
                     }
@@ -2099,7 +2157,7 @@
 
         function finishSkip(teamId, item, cardElement, revealedElement, isPos) {
             revealedElement.className = `absolute inset-0 backface-hidden rotate-y-180 rounded-lg card-revealed bg-type-skipped`;
-            
+
             let innerHTMLStr = '';
             if (DISPLAY_MODE.back === 'points') {
                 innerHTMLStr = `
@@ -2151,73 +2209,73 @@
                 `;
             }
             revealedElement.innerHTML = innerHTMLStr;
-            
-            teams[teamId].flipped++; 
-            teams[teamId].flippedEl.innerText = teams[teamId].flipped; 
-            cardElement.classList.add('flipped'); 
-            cardElement.style.order = "1"; 
+
+            teams[teamId].flipped++;
+            teams[teamId].flippedEl.innerText = teams[teamId].flipped;
+            cardElement.classList.add('flipped');
+            cardElement.style.order = "1";
             teams[teamId].stats.skip++;   // Task 8: thống kê số lần SKIP
-            closeZoomModal(); 
-            checkEndGame(); 
+            closeZoomModal();
+            checkEndGame();
         }
 
         function showFloatingPoint(cardElement, text, isSpecial = false) {
             const floater = document.createElement('div');
             let colorClass = isSpecial ? 'text-yellow-400' : (text.includes('+') ? 'text-green-400' : 'text-red-400');
             floater.className = `absolute top-0 left-1/2 transform -translate-x-1/2 font-black text-2xl md:text-3xl z-50 drop-shadow-md ${colorClass} animate-pop whitespace-nowrap`;
-            floater.style.animation = "floatUp 1s ease-out forwards"; 
+            floater.style.animation = "floatUp 1s ease-out forwards";
             floater.innerText = text;
-            cardElement.appendChild(floater); 
+            cardElement.appendChild(floater);
             setTimeout(() => floater.remove(), 1500);
         }
 
         function triggerAvatarEffect(teamId, isGoodOutcome) {
-            const avatarImg = document.getElementById(`${teamId}-avatar`); 
-            const fwOverlay = document.getElementById(`${teamId}-fireworks`); 
+            const avatarImg = document.getElementById(`${teamId}-avatar`);
+            const fwOverlay = document.getElementById(`${teamId}-fireworks`);
             const sadBubblesContainer = document.getElementById(`${teamId}-sad-bubbles`);
-            
+
             if (isGoodOutcome && AVATAR_SETTINGS.happyEffectEnabled) {
-                avatarImg.classList.add('avatar-bounce'); 
-                
-                fwOverlay.classList.remove('hidden'); 
+                avatarImg.classList.add('avatar-bounce');
+
+                fwOverlay.classList.remove('hidden');
                 fwOverlay.classList.add('fireworks-active');
-                
+
                 const wave = document.createElement('div');
                 wave.className = 'celebration-glow';
                 avatarImg.parentElement.appendChild(wave);
 
-                setTimeout(() => { 
-                    avatarImg.classList.remove('avatar-bounce'); 
-                    fwOverlay.classList.add('hidden'); 
-                    fwOverlay.classList.remove('fireworks-active'); 
+                setTimeout(() => {
+                    avatarImg.classList.remove('avatar-bounce');
+                    fwOverlay.classList.add('hidden');
+                    fwOverlay.classList.remove('fireworks-active');
                     wave.remove();
                 }, 2000);
             } else if (!isGoodOutcome && AVATAR_SETTINGS.sadEffectEnabled) {
-                avatarImg.classList.add('avatar-shake'); 
-                sadBubblesContainer.innerHTML = ''; 
-                const numBubbles = 15; 
-                const step = 80 / numBubbles; 
+                avatarImg.classList.add('avatar-shake');
+                sadBubblesContainer.innerHTML = '';
+                const numBubbles = 15;
+                const step = 80 / numBubbles;
                 for (let i = 0; i < numBubbles; i++) {
-                    const bubble = document.createElement('img'); 
-                    bubble.src = "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f62d.png"; 
+                    const bubble = document.createElement('img');
+                    bubble.src = "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f62d.png";
                     bubble.className = 'sad-bubble object-contain';
-                    bubble.style.width = '24px'; 
+                    bubble.style.width = '24px';
                     bubble.style.height = '24px';
-                    const baseX = 10 + (i * step); 
-                    const offset = (Math.random() - 0.5) * 8; 
+                    const baseX = 10 + (i * step);
+                    const offset = (Math.random() - 0.5) * 8;
                     bubble.style.left = `${baseX + offset}%`;
-                    const drift = (Math.random() - 0.5) * 60; 
+                    const drift = (Math.random() - 0.5) * 60;
                     bubble.style.setProperty('--drift', `${drift}px`);
-                    const delay = Math.random() * 1.5; 
-                    const duration = 1.5 + Math.random() * 1; 
-                    bubble.style.animationDuration = `${duration}s`; 
+                    const delay = Math.random() * 1.5;
+                    const duration = 1.5 + Math.random() * 1;
+                    bubble.style.animationDuration = `${duration}s`;
                     bubble.style.animationDelay = `${delay}s`;
                     sadBubblesContainer.appendChild(bubble);
                 }
-                setTimeout(() => { 
-                    avatarImg.classList.remove('avatar-shake'); 
-                    sadBubblesContainer.innerHTML = ''; 
-                }, 3500); 
+                setTimeout(() => {
+                    avatarImg.classList.remove('avatar-shake');
+                    sadBubblesContainer.innerHTML = '';
+                }, 3500);
             }
         }
 
@@ -2258,7 +2316,7 @@
 
                 let duration = Math.random() * 3 + 2;
                 let delay = Math.random() * 1.5;
-                
+
                 conf.animate([
                     { transform: `translate3d(0, 0, 0) rotate(0deg)`, opacity: 1 },
                     { transform: `translate3d(${Math.random()*300 - 150}px, 105vh, 0) rotate(${Math.random()*1080}deg)`, opacity: 0 }
@@ -2268,7 +2326,7 @@
                     easing: 'cubic-bezier(.37,0,.63,1)',
                     fill: 'forwards'
                 });
-                
+
                 setTimeout(() => conf.remove(), (duration + delay) * 1000);
             }
         }
@@ -2276,10 +2334,10 @@
         function triggerWinCelebration(isTimeout = false) {
             if (isGameOver) return;
             isGameOver = true;
-            stopGameGlobalTimer(); 
-            tempoMultiplier = 1.0; 
+            stopGameGlobalTimer();
+            tempoMultiplier = 1.0;
             playSoundEffect('win');
-            
+
             const allCards = document.querySelectorAll('.card:not(.flipped)');
             allCards.forEach(card => {
                 const inner = card.querySelector('.card-inner');
@@ -2287,7 +2345,7 @@
                 revealed.className = `absolute inset-0 backface-hidden rotate-y-180 rounded-lg card-revealed bg-type-skipped`;
                 revealed.innerHTML = `<div class="w-full h-full flex items-center justify-center text-xs text-slate-500 font-bold bg-slate-200 opacity-60 rounded-lg border border-slate-400">Đã Kết Thúc</div>`;
                 card.classList.add('flipped');
-                card.style.order = "1"; 
+                card.style.order = "1";
             });
 
             shootConfetti();
@@ -2307,22 +2365,22 @@
                 winText = (isTimeout === true ? "TIME'S UP! - " : "") + "IT'S A DRAW! 🤝";
             }
 
-            statusEl.innerHTML = `<span class="text-yellow-400 font-bold text-xl md:text-3xl uppercase drop-shadow-[0_0_10px_rgba(250,204,21,0.8)]">${winText}</span>`; 
+            statusEl.innerHTML = `<span class="text-yellow-400 font-bold text-xl md:text-3xl uppercase drop-shadow-[0_0_10px_rgba(250,204,21,0.8)]">${winText}</span>`;
             statusEl.style.display = 'block';
             statusEl.classList.add('status-overlay');   // phủ lên trên → không đẩy tràn thanh cuộn
-            statusEl.classList.remove('animate-pulse'); 
+            statusEl.classList.remove('animate-pulse');
             statusEl.classList.add('animate-bounce');
-            
+
             document.getElementById('game-timer-container').classList.add('hidden');
 
             if (winnerTeam) {
-                const avatarImg = document.getElementById(`${winnerTeam}-avatar`); 
+                const avatarImg = document.getElementById(`${winnerTeam}-avatar`);
                 const fwOverlay = document.getElementById(`${winnerTeam}-fireworks`);
-                
-                avatarImg.classList.add('avatar-bounce'); 
-                fwOverlay.classList.remove('hidden'); 
+
+                avatarImg.classList.add('avatar-bounce');
+                fwOverlay.classList.remove('hidden');
                 fwOverlay.classList.add('fireworks-active');
-                
+
                 const wave = document.createElement('div');
                 wave.className = 'celebration-glow win-wave';
                 avatarImg.parentElement.appendChild(wave);
@@ -2348,8 +2406,8 @@
             tempoMultiplier = 1.0;
             clearInterval(confettiInterval);
             document.querySelectorAll('.confetti-piece').forEach(e => e.remove());
-            
-            playSoundEffect('flip'); 
+
+            playSoundEffect('flip');
             if (bgmEnabled) startMusic();   // Task 4: nhạc nền là công tắc riêng
             teams.team1.score = 0; teams.team1.flipped = 0; teams.team1.hasShield = false;
             teams.team2.score = 0; teams.team2.flipped = 0; teams.team2.hasShield = false;
@@ -2357,7 +2415,7 @@
             scoreHistory = []; renderHistory();
             ['team1', 'team2'].forEach(t => { teams[t].stats = { correct: 0, wrong: 0, special: 0, skip: 0 }; });
             teams.team1.scoreEl.innerText = '0'; teams.team1.flippedEl.innerText = '0'; teams.team2.scoreEl.innerText = '0'; teams.team2.flippedEl.innerText = '0';
-            
+
             ['team1', 'team2'].forEach(t => {
                 document.getElementById(`${t}-shield-container`).classList.remove('opacity-100', 'scale-100');
                 document.getElementById(`${t}-shield-container`).classList.add('opacity-0', 'scale-150');
@@ -2372,17 +2430,17 @@
             statusEl.style.display = 'none';
             statusEl.classList.remove('status-overlay');
             statusEl.innerText = "";
-            
+
             document.getElementById('game-timer-container').classList.add('hidden');
-            
+
             distributeSpecialCards();
-            loadData(); 
-            
+            loadData();
+
             let pool = [...globalBackItemsDatabase].sort(() => Math.random() - 0.5);
             backItemsDatabase = pool.slice(0, CARDS_PER_TEAM);
 
-            populateSelects(); 
-            applyTheme('team1'); 
+            populateSelects();
+            applyTheme('team1');
             applyTheme('team2');
         }
 
@@ -2401,7 +2459,7 @@
             initGame();
             renderAlbumSelect(); // vẽ danh sách chủ đề sau khi đã nạp album (Bước 5)
         })();
-        
+
         btnSkip.addEventListener('click', (e) => { e.preventDefault(); skipHandler(true); });
         btnSkip.addEventListener('touchstart', (e) => { e.preventDefault(); skipHandler(true); }, { passive: false });
 
@@ -2645,7 +2703,9 @@
                     // Hai công tắc âm thanh độc lập.
                     sfxEnabled: soundEnabled,
                     bgmEnabled: bgmEnabled,
-                    projectorMode: projectorMode
+                    projectorMode: projectorMode,
+                    bombFuseEnabled: bombFuseEnabled,
+                    bombFuseSeconds: bombFuseSeconds
                 };
                 const payload = {
                     app: 'pokemon-card-clash',

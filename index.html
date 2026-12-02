@@ -229,6 +229,8 @@
                     <label class="flex items-center gap-2 cursor-pointer font-semibold"><input type="checkbox" id="setting-sfx" class="w-4 h-4 accent-green-500"> 🔊 Hiệu ứng âm thanh</label>
                     <label class="flex items-center gap-2 cursor-pointer font-semibold"><input type="checkbox" id="setting-bgm" class="w-4 h-4 accent-green-500"> 🎵 Nhạc nền</label>
                     <label class="flex items-center gap-2 cursor-pointer font-semibold"><input type="checkbox" id="setting-projector" class="w-4 h-4 accent-green-500"> 📽️ Chế độ máy chiếu</label>
+                    <label class="flex items-center gap-2 cursor-pointer font-semibold"><input type="checkbox" id="setting-bomb-fuse" class="w-4 h-4 accent-cyan-400"> 💣 Dây cháy bomb</label>
+                    <label class="flex items-center gap-1 font-semibold">⏱️ Bomb (giây) <input id="setting-bomb-fuse-seconds" type="number" min="1" max="60" step="1" value="7" class="w-16 rounded bg-slate-700 px-2 py-1 text-center text-white"></label>
                 </div>
             </div>
 
@@ -524,6 +526,7 @@
                     <div id="fuse-bar" class="h-full bg-green-500 w-full transition-all duration-100 ease-linear ml-auto"></div>
                     <div class="absolute inset-0 flex justify-center items-center text-xs md:text-sm font-black text-white drop-shadow-md z-10" id="fuse-text">0.0s</div>
                 </div>
+                <svg id="bomb-edge-fuse" class="bomb-edge-fuse hidden" aria-hidden="true" preserveAspectRatio="none" viewBox="0 0 100 100"><path id="bomb-edge-fuse-path" d="M 2 98 L 2 3 L 96 3" pathLength="100"></path><circle id="bomb-edge-ember" cx="2" cy="98" r="2"></circle></svg>
                 <div id="modal-content-area" class="w-full h-full flex flex-col gap-3 mt-2" style="display: flex;">
                         <div class="w-full h-full rounded-xl overflow-hidden relative bg-slate-200 flex items-center justify-center border-2 border-slate-300 p-2">
                             <div class="flex flex-row items-center justify-center gap-2 w-full h-full overflow-hidden p-1">
@@ -548,8 +551,8 @@
         </div>
     </div>
 
-    <script src="js/config.js?v=23"></script>
-    <script src="js/game.js?v=23"></script>
+    <script src="js/config.js?v=24"></script>
+    <script src="js/game.js?v=24"></script>
 
 </body>
 </html>

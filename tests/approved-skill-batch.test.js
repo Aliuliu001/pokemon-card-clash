@@ -19,7 +19,7 @@ assert.match(game, /if \(id === 'setting-bgm'\) setBackgroundMusic\(el\.checked,
 // Both Steal strengths are attack cards but must never acquire card-timer/bomb state.
 assert.match(game, /function isDeferredSkillCard\(cardData\)/, 'Deferred skills must be explicitly identified');
 assert.match(game, /const isTimedSkill = isDeferredSkillCard\(cardData\);/, 'Timed-card rendering must identify deferred skills');
-assert.match(game, /const timeLimit = isTimedSkill \? 0 : \(parseFloat\(item\.time\) \|\| 0\);/, 'Deferred skills must never inherit the lesson-card timer');
+assert.match(game, /const timeLimit = bombFuseTime \|\| \(isTimedSkill \? 0 : \(parseFloat\(item\.time\) \|\| 0\)\);/, 'Deferred skills must never inherit the lesson-card timer');
 assert.match(game, /case actionId\.startsWith\('STEAL_'\):[\s\S]*?Math\.max\(0, otherTeam\.score\)/, 'Steal 25% and 50% must only take non-negative opponent points');
 
 // Challenge winner has the only animated avatar while the three-second reward rolls.

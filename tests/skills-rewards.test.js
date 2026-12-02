@@ -20,7 +20,7 @@ assert.match(game, /function beginBonus\(teamId\)/, 'Bonus must offer six Pokém
 assert.match(game, /BONUS_POKEMON_TYPES/, 'Bonus must contain six typed Pokémon choices');
 assert.match(game, /challengeRewardLocked|bonusRewardLocked/, 'Rewards must be locked before their animation runs');
 assert.match(game, /Math\.max\(0, otherTeam\.score\)/, 'Steal must never take points from a zero or negative opponent');
-assert.match(game, /const timeLimit = isTimedSkill \? 0 : \(parseFloat\(item\.time\) \|\| 0\);/, 'Deferred Challenge/Bonus cards must not inherit the lesson timer');
+assert.match(game, /const timeLimit = bombFuseTime \|\| \(isTimedSkill \? 0 : \(parseFloat\(item\.time\) \|\| 0\)\);/, 'Deferred Challenge/Bonus cards must not inherit the lesson timer');
 
 assert.match(html, /id="skill-action-modal"/, 'Skill actions need their own modal');
 console.log('PASS: approved skills, reward contract, and no-timer Steal path exist');
