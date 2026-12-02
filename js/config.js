@@ -16,18 +16,13 @@ const MAX_ROWS = 100;
         ];
 
         const SPECIAL_CARDS_CONFIG = [
-            { id: 'DOUBLE',   type: 'buff',   name: 'DOUBLE',      icon: '🌟x2',  desc: 'Lá bài Thiên thần: Nhân đôi toàn bộ số điểm hiện tại của Đội bạn.', count: 2 },
-            { id: 'SHIELD',   type: 'buff',   name: 'SHIELD',      icon: '🛡️',    desc: 'Lá bài Phòng thủ: Bảo vệ Đội bạn khỏi 1 lần bị mất điểm.', count: 2 },
-            { id: 'HALVE',    type: 'nerf',   name: 'HALVE',       icon: '✂️/2',  desc: 'Tự hủy: Chia đôi số điểm hiện tại của Đội bạn.', count: 2 },
-            { id: 'SWAP',     type: 'attack', name: 'SWAP',        icon: '🔄',    desc: 'Hoán đổi toàn bộ điểm số với Đội đối thủ.', count: 2 },
-            { id: 'STEAL_10', type: 'attack', name: 'STEAL 10%',   icon: '🥷',    desc: 'Tấn công: Cướp 10% điểm của đối thủ.', count: 1 },
-            { id: 'STEAL_25', type: 'attack', name: 'STEAL 25%',   icon: '🥷🐈',  desc: 'Tấn công: Cướp 25% điểm của đối thủ.', count: 1 },
-            { id: 'STEAL_50', type: 'attack', name: 'STEAL 50%',   icon: '🥷🐑',  desc: 'Tấn công: Cướp 50% điểm của đối thủ.', count: 1 },
-            { id: 'STEAL_75', type: 'attack', name: 'STEAL 75%',   icon: '🥷🦅',  desc: 'Tấn công Chí mạng: Cướp 75% điểm của đối thủ.', count: 1 },
-            { id: 'LOSE_10',  type: 'nerf',   name: 'LOSE 10%',    icon: '💸🕊️',  desc: 'Xui xẻo: Đội bạn đánh rơi mất 10% điểm số.', count: 1 },
-            { id: 'LOSE_25',  type: 'nerf',   name: 'LOSE 25%',    icon: '🧸🕊️',  desc: 'Xui xẻo: Gấu bông mọc cánh bay mất 25% điểm.', count: 1 },
-            { id: 'LOSE_50',  type: 'nerf',   name: 'LOSE 50%',    icon: '🚗🕊️',  desc: 'Rất Xui: Ô tô bay màu, đội bạn mất 50% điểm.', count: 1 },
-            { id: 'LOSE_75',  type: 'nerf',   name: 'LOSE 75%',    icon: '🛥️🕊️',  desc: 'Thảm họa: Du thuyền bốc hơi mất 75% điểm.', count: 1 }
+            { id: 'DOUBLE', type: 'buff', name: 'DOUBLE', icon: '🌟×2', desc: 'Double your current team score.', count: 2 },
+            { id: 'SHIELD', type: 'buff', name: 'SHIELD', icon: '🛡️', desc: 'Block one attack or negative effect.', count: 2 },
+            { id: 'HP_SWAP', type: 'attack', name: 'HP SWAP', icon: '🔄', desc: 'Swap both teams’ total scores.', count: 2 },
+            { id: 'STEAL_25', type: 'attack', name: 'STEAL 25%', icon: '🥷', desc: 'Take 25% of the opponent score.', count: 1 },
+            { id: 'STEAL_50', type: 'attack', name: 'STEAL 50%', icon: '🥷⚡', desc: 'Take 50% of the opponent score.', count: 1 },
+            { id: 'TEAM_CHALLENGE', type: 'buff', name: 'TEAM CHALLENGE', icon: '✊✋✌️', desc: 'Rock, paper, scissors — teacher selects the winner.', count: 1 },
+            { id: 'BONUS', type: 'buff', name: 'BONUS', icon: '🎁', desc: 'Choose one Poké Ball for a random bonus.', count: 1 }
         ];
 
         let SCORE_SETTINGS = { posMin: 10, posMax: 100, negMin: 10, negMax: 40, evoLv2: 150, evoLv3: 400 };

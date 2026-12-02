@@ -789,6 +789,142 @@
         let currentActiveCard = null;
         let bombInterval = null;
         let isGameOver = false;
+        let skillActionTimer = null;
+        let challengeRewardLocked = null;
+        let bonusRewardLocked = null;
+        const BONUS_BALLS = [
+            { name: 'Poké Ball', icon: '🔴' }, { name: 'Great Ball', icon: '🔵' },
+            { name: 'Ultra Ball', icon: '🟡' }, { name: 'Master Ball', icon: '🟣' },
+            { name: 'Premier Ball', icon: '⚪' }, { name: 'Luxury Ball', icon: '⚫' }
+        ];
+
+        function getRewardRange() {
+            const min = Math.ceil(1.5 * Number(SCORE_SETTINGS.posMin));
+            const max = Math.floor(1.5 * Number(SCORE_SETTINGS.posMax));
+            if (!Number.isFinite(min) || !Number.isFinite(max) || min > max) return null;
+            return { min, max };
+        }
+
+        function lockReward() {
+            const range = getRewardRange();
+            if (!range) return null;
+            return range.min + Math.floor(Math.random() * (range.max - range.min + 1));
+        }
+
+        function renderScoreViews() {
+            ['team1', 'team2'].forEach(teamId => {
+                const team = teams[teamId];
+                team.scoreEl.innerText = team.score;
+                team.scoreEl.classList.remove('animate-pop'); void team.scoreEl.offsetWidth; team.scoreEl.classList.add('animate-pop');
+                updateEvolution(teamId);
+            });
+        }
+
+        function finishSkillAction() {
+            clearInterval(skillActionTimer);
+            skillActionTimer = null;
+            document.getElementById('skill-action-modal').classList.add('hidden');
+            document.getElementById('skill-action-modal').classList.remove('flex');
+        }
+
+        function openSkillAction(content) {
+            const actionModal = document.getElementById('skill-action-modal');
+            document.getElementById('skill-action-content').innerHTML = content;
+            actionModal.classList.remove('hidden');
+            actionModal.classList.add('flex');
+        }
+
+        function teamChoiceMarkup(teamId) {
+            const team = teams[teamId];
+            const art = resolveGalaxyArt(team);
+            return `<button type="button" class="skill-team-choice rounded-2xl p-3 flex flex-col items-center justify-center" data-winner="${teamId}"><img src="${art.src}" onerror="this.onerror=null;this.src='${art.fallback}'" alt="${escHtml(teamDisplayName(team))}"><b class="mt-1 text-base md:text-xl">${escHtml(teamDisplayName(team))}</b><span class="text-xs text-slate-300 mt-1">Choose winner</span></button>`;
+        }
+
+        function rollReward(lockedReward, done) {
+            const roller = document.getElementById('skill-reward-roller');
+            if (!roller) return;
+            const range = getRewardRange();
+            let tick = 0;
+            clearInterval(skillActionTimer);
+            skillActionTimer = setInterval(() => {
+                const sample = range.min + Math.floor(Math.random() * (range.max - range.min + 1));
+                roller.textContent = `+${sample}`;
+                tick++;
+                if (tick >= 22) {
+                    clearInterval(skillActionTimer); skillActionTimer = null;
+                    roller.textContent = `+${lockedReward}`;
+                    done();
+                }
+            }, 135);
+        }
+
+        function completeDeferredSkill(teamId, label) {
+            const active = currentActiveCard;
+            if (!active) return;
+            active.revealedElement.className = 'absolute inset-0 backface-hidden rotate-y-180 rounded-lg card-revealed bg-type-special-buff';
+            active.revealedElement.innerHTML = `<div class="w-full h-full card-paper flex flex-col items-center justify-center p-2"><b class="text-lg text-yellow-700">${escHtml(label)}</b></div>`;
+            teams[teamId].flipped++;
+            teams[teamId].flippedEl.innerText = teams[teamId].flipped;
+            teams[teamId].stats.special++;
+            active.cardElement.classList.add('flipped');
+            active.cardElement.style.order = '1';
+            challengeRewardLocked = null;
+            bonusRewardLocked = null;
+            closeZoomModal();
+            checkEndGame();
+        }
+
+        function beginTeamChallenge(teamId) {
+            if (challengeRewardLocked !== null) return;
+            skillActionBefore = scoreSnapshot();
+            openSkillAction(`<div class="text-center"><h2 class="text-2xl md:text-3xl font-black text-yellow-300 tarot-font">TEAM CHALLENGE</h2><p class="mt-2 text-slate-300">✊ Rock &nbsp; ✋ Paper &nbsp; ✌️ Scissors</p><p class="mt-1 text-sm text-slate-400">Học sinh chơi oẳn tù tì. Quản trò bấm đội thắng.</p><div class="grid grid-cols-2 gap-3 mt-5">${teamChoiceMarkup('team1')}${teamChoiceMarkup('team2')}</div><div id="skill-reward-roller" class="reward-roller mt-4">?</div></div>`);
+            document.querySelectorAll('[data-winner]').forEach(button => button.addEventListener('click', () => {
+                if (challengeRewardLocked !== null) return;
+                const reward = lockReward();
+                if (reward === null) { alert('Khoảng điểm thưởng không hợp lệ. Hãy chỉnh Min/Max điểm cộng trong Cài đặt.'); return; }
+                challengeRewardLocked = reward;
+                const winner = button.dataset.winner;
+                document.querySelectorAll('[data-winner]').forEach(b => b.disabled = true);
+                rollReward(reward, () => {
+                    teams[winner].score += reward;
+                    renderScoreViews();
+                    pushHistory({ time: nowTime(), teamId: winner, label: `✊✋✌️ TEAM CHALLENGE +${reward}`, before: skillActionBefore, after: scoreSnapshot() });
+                    document.querySelector('#skill-action-content p').textContent = `${teamDisplayName(teams[winner])} wins!`;
+                    setTimeout(() => { finishSkillAction(); completeDeferredSkill(teamId, 'TEAM CHALLENGE'); }, 1100);
+                });
+            }));
+        }
+
+        let skillActionBefore = null;
+        function beginBonus(teamId) {
+            if (bonusRewardLocked !== null) return;
+            skillActionBefore = scoreSnapshot();
+            const balls = BONUS_BALLS.map((ball, index) => `<button type="button" class="bonus-ball" data-bonus-ball="${index}"><span class="ball-icon">${ball.icon}</span>${ball.name}</button>`).join('');
+            openSkillAction(`<div class="text-center"><h2 class="text-2xl md:text-3xl font-black text-yellow-300 tarot-font">BONUS</h2><p class="mt-2 text-slate-300">Choose one Poké Ball</p><div class="bonus-ball-grid mt-5">${balls}</div><div id="skill-reward-roller" class="reward-roller mt-4">?</div></div>`);
+            document.querySelectorAll('[data-bonus-ball]').forEach(button => button.addEventListener('click', () => {
+                if (bonusRewardLocked !== null) return;
+                const reward = lockReward();
+                if (reward === null) { alert('Khoảng điểm thưởng không hợp lệ. Hãy chỉnh Min/Max điểm cộng trong Cài đặt.'); return; }
+                bonusRewardLocked = reward;
+                document.querySelectorAll('[data-bonus-ball]').forEach(b => b.disabled = true);
+                button.disabled = false; button.classList.add('is-picked', 'is-shaking');
+                rollReward(reward, () => {
+                    button.classList.remove('is-shaking');
+                    teams[teamId].score += reward;
+                    renderScoreViews();
+                    pushHistory({ time: nowTime(), teamId, label: `🎁 BONUS +${reward}`, before: skillActionBefore, after: scoreSnapshot() });
+                    setTimeout(() => { finishSkillAction(); completeDeferredSkill(teamId, 'BONUS'); }, 1100);
+                });
+            }));
+        }
+
+        document.getElementById('btn-close-skill-action').addEventListener('click', () => {
+            if (currentActiveCard && isProcessingModal) {
+                alert('Hãy hoàn thành chọn đội thắng hoặc Poké Ball trước khi đóng.');
+                return;
+            }
+            finishSkillAction();
+        });
 
         const statusEl = document.getElementById('global-status');
         const modal = document.getElementById('zoom-modal');
@@ -1709,12 +1845,27 @@
             const config = SPECIAL_CARDS_CONFIG.find(c => c.id === actionId);
             if(!config) return { floatText: 'LỖI!', isSuccessful: false, actionClass: 'nerf' };
 
+            if (actionId === 'TEAM_CHALLENGE') {
+                beginTeamChallenge(teamId);
+                return { floatText: 'TEAM CHALLENGE', isSuccessful: true, actionClass: 'buff', deferred: true };
+            }
+            if (actionId === 'BONUS') {
+                beginBonus(teamId);
+                return { floatText: 'BONUS', isSuccessful: true, actionClass: 'buff', deferred: true };
+            }
+
             const isAttack = config.type === 'attack';
             const isNerf = config.type === 'nerf';
+            // HP Swap chỉ bị khiên chặn khi đội đang có khiên thực sự sẽ bị giảm điểm.
+            const hpSwapShieldedTeam = actionId === 'HP_SWAP'
+                ? (otherTeam.hasShield && otherTeam.score > currentTeam.score ? otherTeamId
+                    : (currentTeam.hasShield && currentTeam.score > otherTeam.score ? teamId : null))
+                : null;
 
-            if (isAttack && otherTeam.hasShield) {
-                otherTeam.hasShield = false;
-                triggerShieldBreak(otherTeamId);
+            if ((actionId !== 'HP_SWAP' && isAttack && otherTeam.hasShield) || hpSwapShieldedTeam) {
+                const protectedTeamId = hpSwapShieldedTeam || otherTeamId;
+                teams[protectedTeamId].hasShield = false;
+                triggerShieldBreak(protectedTeamId);
                 playSoundEffect('defuse');
                 return { floatText: 'BỊ CHẶN! 🛡️', isSuccessful: false, actionClass: 'nerf' };
             }
@@ -1738,30 +1889,18 @@
                     sUI.classList.add('opacity-100', 'scale-100');
                     floatText = 'SHIELD ON! 🛡️';
                     break;
-                case actionId === 'HALVE':
-                    currentTeam.score = Math.floor(currentTeam.score / 2); 
-                    floatText = 'HALVED! ✂️';
-                    isSuccessful = false;
-                    break;
-                case actionId === 'SWAP':
-                    let temp = currentTeam.score; 
-                    currentTeam.score = otherTeam.score; 
+                case actionId === 'HP_SWAP':
+                    const temp = currentTeam.score;
+                    currentTeam.score = otherTeam.score;
                     otherTeam.score = temp;
-                    floatText = 'SWAPPED! 🔄';
+                    floatText = 'HP SWAP! 🔄';
                     break;
                 case actionId.startsWith('STEAL_'):
-                    let pctSteal = parseInt(actionId.split('_')[1]) / 100;
-                    let stolen = Math.floor(otherTeam.score * pctSteal);
-                    otherTeam.score -= stolen; 
+                    const pctSteal = parseInt(actionId.split('_')[1], 10) / 100;
+                    const stolen = Math.floor(Math.max(0, otherTeam.score) * pctSteal);
+                    otherTeam.score -= stolen;
                     currentTeam.score += stolen;
-                    floatText = `+${stolen}! ${Array.from(config.icon).slice(0, 2).join('')}`; 
-                    break;
-                case actionId.startsWith('LOSE_'):
-                    let pctLose = parseInt(actionId.split('_')[1]) / 100;
-                    let lost = Math.floor(currentTeam.score * pctLose);
-                    currentTeam.score -= lost;
-                    floatText = `-${lost}! ${Array.from(config.icon).slice(0, 2).join('')}`;
-                    isSuccessful = false;
+                    floatText = `+${stolen}! ${Array.from(config.icon).slice(0, 2).join('')}`;
                     break;
             }
             return { floatText, isSuccessful, actionClass: config.type };
@@ -1852,7 +1991,9 @@
             if (isSpecial) {
                 const result = executeSpecialCardLogic(teamId, cardData.config.id);
                 floatText = result.floatText;
-                isGoodOutcome = result.isSuccessful; 
+                isGoodOutcome = result.isSuccessful;
+                // Challenge/Bonus chờ quản trò chọn xong mới chốt thẻ, điểm và lịch sử.
+                if (result.deferred) return;
                 teams[teamId].stats.special++;      // Task 8: thống kê lá bài đặc biệt
             } else {
                 teams[teamId].score += cardData.value;
@@ -2209,6 +2350,10 @@
 
         function initGame() {
             isGameOver = false;
+            clearInterval(skillActionTimer);
+            challengeRewardLocked = null;
+            bonusRewardLocked = null;
+            finishSkillAction();
             currentRound = 1;
             stopGameGlobalTimer();
             tempoMultiplier = 1.0;

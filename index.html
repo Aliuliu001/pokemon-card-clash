@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Pokemon Cards</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="css/style.css?v=21">
+    <link rel="stylesheet" href="css/style.css?v=22">
 </head>
 <body class="p-1 md:p-2 pb-3 md:pb-3 flex flex-col items-center relative overflow-x-hidden">
 
@@ -513,6 +513,14 @@
         </div>
     </div>
 
+    <!-- TEAM CHALLENGE / BONUS: hành động nằm trong khung modal riêng -->
+    <div id="skill-action-modal" class="fixed inset-0 bg-black/90 z-[70] hidden flex-col items-center justify-center p-4">
+        <div class="skill-action-card w-full max-w-3xl rounded-3xl border-4 border-yellow-400 bg-slate-900 p-4 md:p-6 shadow-2xl">
+            <button id="btn-close-skill-action" class="float-right rounded-lg bg-slate-700 px-3 py-1.5 text-sm font-bold text-white hover:bg-slate-600">Đóng</button>
+            <div id="skill-action-content" class="clear-both"></div>
+        </div>
+    </div>
+
     <!-- ZOOM MODAL (THẺ BÀI PHÓNG TO) -->
     <div id="zoom-modal" class="fixed inset-0 bg-black/85 z-50 flex-col items-center justify-center p-4 hidden">
         <h2 id="modal-team-title" class="text-2xl md:text-4xl font-black text-white mb-4 tarot-font drop-shadow-lg tracking-widest transition-colors duration-300" style="color: rgb(239, 68, 68);">CHARIZARD'S TURN</h2>
@@ -547,8 +555,8 @@
         </div>
     </div>
 
-    <script src="js/config.js?v=21"></script>
-    <script src="js/game.js?v=21"></script>
+    <script src="js/config.js?v=22"></script>
+    <script src="js/game.js?v=22"></script>
 
 </body>
 </html>

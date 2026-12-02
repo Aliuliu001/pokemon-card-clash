@@ -508,3 +508,19 @@
         /* Ảnh trong khung nở nhẹ khi rê chuột (thẻ chưa lật) */
         .card:not(.flipped):hover .card-frame img { transform: scale(1.04); }
         .card-frame img { transition: transform 0.25s ease; }
+
+        /* ============ TEAM CHALLENGE + BONUS ============ */
+        .skill-action-card { max-height: min(86vh, 620px); overflow-y: auto; }
+        .skill-team-choice { min-height: 150px; border: 2px solid rgba(148,163,184,.55); background: #172033; color: #fff; transition: transform .18s, border-color .18s, box-shadow .18s; }
+        .skill-team-choice:hover { transform: translateY(-4px); border-color: #facc15; box-shadow: 0 0 22px rgba(250,204,21,.35); }
+        .skill-team-choice img { width: 88px; height: 88px; object-fit: contain; }
+        .reward-roller { min-height: 72px; font-size: clamp(2.5rem, 9vw, 5rem); font-weight: 900; color: #fde047; text-align: center; text-shadow: 0 0 18px rgba(250,204,21,.6); }
+        .bonus-ball-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .8rem; }
+        .bonus-ball { min-height: 116px; padding: .65rem; border: 2px solid #64748b; border-radius: 1rem; background: #172033; color: #fff; font-weight: 900; transition: transform .18s, opacity .18s, border-color .18s; }
+        .bonus-ball:hover:not(:disabled) { transform: translateY(-4px) scale(1.03); border-color: #facc15; }
+        .bonus-ball:disabled { opacity: .35; cursor: not-allowed; }
+        .bonus-ball.is-picked { border-color: #facc15; background: #422006; opacity: 1; }
+        .bonus-ball .ball-icon { display: block; font-size: 3rem; line-height: 1; margin-bottom: .25rem; }
+        .bonus-ball.is-shaking .ball-icon { animation: bonusShake .45s ease-in-out infinite; }
+        @keyframes bonusShake { 0%,100% { transform: rotate(0) translateX(0); } 25% { transform: rotate(-11deg) translateX(-4px); } 75% { transform: rotate(11deg) translateX(4px); } }
+        @media (max-width: 520px) { .bonus-ball-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

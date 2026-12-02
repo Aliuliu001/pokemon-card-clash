@@ -217,7 +217,9 @@ nút RESTART (`py-3→py-1.5`), padding header/panel, và sàn chiều cao thẻ
 - **Số thẻ:** vòng số vào hẳn trong dải đầu thẻ; các layout 9/12/16/20 có số liên tục và không mất cột do Tailwind CDN.
 - **Nghiệm thu:** dùng bộ dữ liệu riêng cho đủ 11 slot: chọn từng đội đúng tên/ảnh; LV.1 → LV.3 → Chơi lại đúng LV.1; tải lại và khôi phục JSON vẫn đúng. Desktop 1280×633 / 1366×768 / 1920×1080 không có thanh cuộn; mobile 390px không cắt/chồng vòng số. `node --check`, 3 test Node và kiểm tra trình duyệt thật đều pass; cache `?v=20`.
 
-## B. PHASE 2 — SKILL ARENA HỌC TẬP *(anh duyệt plan 2026-10-24)*
+## B. PHASE 2 CŨ — Ý TƯỞNG LƯU THAM KHẢO (không triển khai trong đợt hiện tại)
+
+> Phạm vi âm thanh, card, Skill Mode và mặt sau hiện hành nằm ở mục D bên dưới (quyết định 2026-12-02), thay cho các ý tưởng cũ có xung đột. Không tự thêm combo, hỗ trợ đội hay ưu tiên ôn vào đợt này.
 
 ### Mục tiêu
 Biến màn hình có hai Pokémon và nút điểm thành một lượt học ngắn, có chiến thuật, nhưng giáo viên vẫn là người đánh giá đúng/sai.
@@ -245,6 +247,62 @@ Biến màn hình có hai Pokémon và nút điểm thành một lượt học n
 | C | Cửa hàng Kỹ năng 🛒 (dùng điểm mua Khiên/Nhân đôi/Cướp/Đóng băng) | Lớn | ⬜ |
 | D | Đố vui nhanh — Ai bấm nhanh hơn 🔔 (2 đội bấm chuông) | Lớn | ⬜ |
 | E | Rương bí ẩn 🎁 (mỗi 5 thẻ 1 rương: + điểm hoặc sự kiện) | Vừa | ⬜ |
+
+---
+
+## D. KẾ HOẠCH HIỆN HÀNH — ÂM THANH, CARD, SKILL VÀ MẶT SAU (2026-12-02)
+
+**Trạng thái:** Anh đã duyệt hướng sửa và bố cục. Lượt này chỉ cập nhật kế hoạch; CHƯA sửa code, CHƯA kiểm thử tính năng mới, CHƯA đưa bản mới lên mạng. Các ô dưới đây chỉ đánh dấu sau khi có kiểm chứng thật.
+
+**Bản kỹ thuật chi tiết:** `.hermes/plans/2026-12-02_154000-audio-card-hover-skill-proposal.md`.
+
+### D1. Âm thanh — ưu tiên đầu
+- [ ] Bấm loa hiện menu phía trên, không bị vùng cuộn thanh công cụ cắt mất: Play game sounds / Play game sounds + music / Mute all.
+- [ ] Có Play test sound, tiếng xác nhận khi bật, báo rõ nếu trình duyệt chặn phát hoặc file lỗi; không dùng biểu tượng xanh làm bằng chứng đã phát.
+- [ ] Kích hoạt lại đúng lựa chọn đã lưu sau thao tác đầu tiên khi tải trang; kiểm tra đổi tab, tải lại, khôi phục và chuyển nhanh các chế độ. Không phát nhạc chồng.
+- [ ] Đồng bộ menu và công tắc trong Settings; không tự bật lại SFX khi tắt SFX mà vẫn giữ nhạc.
+
+### D2. Card khi rê chuột
+- [ ] Bỏ phóng chồng ảnh bên trong và thẻ 3D; giữ nhấc nhẹ/sáng viền.
+- [ ] Dừng chuột khoảng 0,2 giây hiện bản xem lớn khoảng 1,5 lần từ ảnh gốc, đủ ảnh và trong màn hình; rời chuột thì đóng, bấm vẫn lật bình thường.
+- [ ] Không lộ mặt đáp án chưa lật, không che thao tác; ảnh gốc nhỏ thì giới hạn phóng, không hứa tạo thêm chi tiết.
+
+### D3. Bộ kỹ năng đã chốt
+- [x] Shield: chặn 1 lần tấn công/lấy điểm/tác động bất lợi, sau đó mất khiên; không cộng dồn. Chặn Steal thì cả hai bên không đổi điểm. Chặn HP Swap nếu đội được bảo vệ sẽ giảm điểm; giữ bảo vệ với thẻ điểm âm. Sửa điểm thủ công/Undo/Restart không bị chặn.
+- [x] Double: nhân đôi toàn bộ điểm hiện tại, kể cả âm: 180→360; 0→0; −50→−100. Phép nhân âm này vẫn thực hiện theo yêu cầu, không tự miễn bằng Shield.
+- [x] Steal: chỉ 25% và 50%, tính trên điểm đối thủ; chuyển đúng số lấy được sang đội dùng skill. Đối thủ âm/0 thì lấy 0; phần lẻ làm tròn xuống. Ví dụ 25% của 430 là 107.
+- [x] HP Swap: đổi toàn bộ điểm hai đội, không thêm thanh HP riêng; cập nhật trình bày Pokémon/cấp theo quy tắc tiến hóa đang có, không thay đổi quy tắc giữ stage đã mở khóa.
+- [x] Team Challenge: hiện ✊✋✌️ cùng hai avatar/tên đội hiện tại; học sinh oẳn tù tì trong lớp, quản trò bấm avatar đội thắng. Số thưởng chạy khoảng 3 giây rồi chậm dần, dừng và cộng một lần. Game không tự chọn đội thắng.
+- [x] Bonus: 6 loại Poké Ball, chọn 1 quả; quả đó lúc lắc, mở và hiện điểm ngẫu nhiên; khóa những quả khác. Sáu loại có cùng cơ hội thưởng, không gán bóng nào điểm cao hơn. Bố cục 2 hàng × 3 quả trên desktop.
+- [x] Xóa HALVE, toàn bộ LOSE, Steal 10% và Steal 75% khỏi lựa chọn/chia thẻ mới. Không thêm bộ Chaos để đưa chúng trở lại. Thẻ điểm âm thông thường và kéo Disarm vẫn giữ.
+- [x] Đọc được sao lưu cũ; không tự áp dụng phạt từ skill đã xóa, không âm thầm đổi hiệu ứng của thẻ cũ. Giữ số lượng đã cấu hình của các skill còn dùng; mặc định đang triển khai: Double 2, Shield 2, HP Swap 2, Steal 25% 1, Steal 50% 1, Team Challenge 1, Bonus 1.
+
+### D4. Công thức thưởng CHÍNH THỨC — áp dụng cho cả Challenge và Bonus
+
+**Khoảng thưởng = từ 1,5 × Min điểm cộng đến 1,5 × Max điểm cộng trong Settings.**
+
+- Min/Max ở đây là `SCORE_SETTINGS.posMin` và `SCORE_SETTINGS.posMax`, KHÔNG phải tổng điểm hiện tại, điểm đội cao nhất, hay cộng thêm một Max.
+- Ví dụ Settings Min=10, Max=100 → thưởng ngẫu nhiên **15–150 điểm**.
+- Ví dụ Min=20, Max=100 → thưởng ngẫu nhiên **30–150 điểm**.
+- Điểm đang có của đội, kể cả điểm âm, không làm thay đổi khoảng thưởng. Kết quả thưởng được cộng vào điểm đội nhận đúng một lần.
+- Quy ước triển khai điểm nguyên: cận dưới `ceil(1.5*posMin)`, cận trên `floor(1.5*posMax)`; chọn đều các số nguyên trong khoảng, gồm hai đầu. Không dùng danh sách thưởng cố định, không tự tăng cận dưới riêng cho Bonus, không giới hạn theo loại bóng.
+- Kiểm tra Settings hợp lệ; nếu khoảng đảo/nghiệm nguyên rỗng thì yêu cầu chỉnh lại, không tự bịa khoảng khác. Chốt cận và kết quả khi chọn đội thắng/quả bóng; lưu trước khi chạy hiệu ứng để reload không đổi thưởng.
+- [x] Kiểm tra cận theo công thức (mặc định 10–100 → 15–150), bấm nhiều lần chỉ chốt một thưởng trong lúc chạy và kết quả được lưu vào nhật ký để Undo. UI chặn thao tác chọn lần hai; Restart dọn các bộ đếm chờ.
+
+### D5. Bố cục mặt sau — ĐÃ DUYỆT
+- [ ] Từ trên xuống: tên đội đến lượt → vùng ảnh/nội dung chính → hàng thao tác ở dưới, NẰM TRONG khung.
+- [ ] Skill và nút phụ sát nhau, căn giữa; skill lớn hơn, có biểu tượng + tên + mô tả ngắn; nút phụ có chữ SKIP/Disarm, không chỉ emoji. Bỏ nút treo ngoài góc phải và nút nằm dưới mép khung.
+- [ ] Logo Joy nhỏ hơn, Pokémon làm hình hỗ trợ; không đè ảnh bài học hoặc nút. **GHI CHÚ CỦA ANH: mục logo/Pokémon làm thử trước, CÓ THỂ CÒN THAY ĐỔI sau khi xem thực tế.** Giữ kích thước/vị trí dễ chỉnh.
+- [ ] Challenge: biểu tượng oẳn tù tì, hai avatar lớn có tên; sau khi chọn hiện tên đội thắng và số chạy rõ ở giữa, khóa chọn lại.
+- [ ] Bonus: lưới 6 bóng có tên dưới ảnh; chọn xong làm nổi quả đó và kết quả thưởng. Không để nút Apply thường cộng thêm trong lúc skill đang xử lý.
+- [ ] Kiểm tra tất cả chế độ mặt sau full/image/text/points và nhánh mặt sau trống galaxy; không chỉ sửa một nhánh rồi bỏ sót nhánh đang thấy trong ảnh.
+
+### D6. Trình tự và nghiệm thu trước phát hành
+1. Sửa âm thanh → card hover → skill/công thức thưởng → bố cục; giữ nguyên bài học, kho ảnh, lựa chọn Pokémon, Settings và chế độ khác.
+2. Viết test lỗi trước từng nhóm, xác nhận fail rồi sửa và chạy lại. File chính dự kiến: `index.html`, `css/style.css`, `js/game.js`, `js/config.js`; test audio/UI, hover, skill/reward và back-layout trong `tests/`.
+3. Mỗi hiệu ứng có nhật ký + Undo đủ cả hai đội/khiên. Kết quả ngẫu nhiên chỉ chốt một lần, không cộng trùng khi double-click, tải lại, mở lại hoặc khôi phục. Restart dọn bộ đếm và sự kiện đang chờ.
+4. Chạy `node --check js/game.js`, `node --check js/config.js`, `node --test tests/*.test.js`; kiểm tra browser thật 1280×633, 1366×768, 1920×1080 và màn hẹp. Nút nằm trong khung, không tràn/che nhau, không lỗi console. Tiếng cần kiểm chứng phát thực tế, không chỉ test biểu tượng.
+5. Chỉ sau thực thi và nghiệm thu mới tick hoàn tất, ghi `bug.md`/tài liệu lịch sử, tăng phiên bản cache, push và kiểm tra Pages. Nhắc anh Ctrl+Shift+R khi có bản mới; không báo hoàn tất chỉ dựa trên plan.
 
 ---
 
