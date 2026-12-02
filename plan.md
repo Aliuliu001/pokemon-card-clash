@@ -211,34 +211,40 @@ nút RESTART (`py-3→py-1.5`), padding header/panel, và sàn chiều cao thẻ
 - **Stage:** Stage 2/3 đã mở khóa giữ đến hết ván, kể cả bị trừ điểm. Bấm RESTART hoặc đổi đội trả đầy đủ ảnh, badge và hào quang về Stage 1.
 - **Kiểm tra:** bảng thực tế có 11 dòng / 33 ô / 88 nút; IndexedDB đọc-ghi thành công; 0 điểm sau khi lên Stage 3 vẫn giữ Stage 3; reset trở về Stage 1; `node --check`, HTML parse và `git diff --check` sạch.
 
-## B. PHASE 3 — SỐ VÒNG HỌC & THỨ TỰ THẺ *(hoàn tất Lô 5: 2026-11-06)*
+### ✅ Task 11 — Đồng bộ Pokémon đã chọn & số thẻ trong khung *(hoàn tất 2026-12-02)*
+- **Đã sửa:** tên của toàn bộ 11 lựa chọn, avatar LV.1 khi chọn/chơi lại/tải lại, và tên trong bảng Settings đều đọc từ Pokémon đã lưu ở Stage 1. Dữ liệu cũ thiếu tên tự nhận lại từ Stage 1, không bắt chọn lại.
+- **Giữ nguyên:** chuỗi Stage 2/3 và cách tự điền tiến hóa. Ảnh hỏng chỉ rơi về sprite của Pokémon đã chọn, không quay về Pokémon mặc định của slot.
+- **Số thẻ:** vòng số vào hẳn trong dải đầu thẻ; các layout 9/12/16/20 có số liên tục và không mất cột do Tailwind CDN.
+- **Nghiệm thu:** dùng bộ dữ liệu riêng cho đủ 11 slot: chọn từng đội đúng tên/ảnh; LV.1 → LV.3 → Chơi lại đúng LV.1; tải lại và khôi phục JSON vẫn đúng. Desktop 1280×633 / 1366×768 / 1920×1080 không có thanh cuộn; mobile 390px không cắt/chồng vòng số. `node --check`, 3 test Node và kiểm tra trình duyệt thật đều pass; cache `?v=20`.
 
-| Lô | Task | Mô tả ngắn | Trạng thái |
-|---|---|---|---|
-| **Lô 5** | Task 16 | Thêm lựa chọn 2 vòng học | ✅ Xong 2026-11-06 |
-| **Lô 5** | Task 17 | Thẻ theo thứ tự Input hoặc ngẫu nhiên | ✅ Xong 2026-11-06 |
+## B. PHASE 2 — SKILL ARENA HỌC TẬP *(anh duyệt plan 2026-10-24)*
 
-### ✅ LÔ 5 — Số vòng và thứ tự thẻ
-- **Sau khi hết thẻ:** có đủ `1 vòng — kết thúc`, `2 vòng học`, `3 vòng học — đề xuất`. Điểm, Stage và thống kê vẫn giữ khi chuyển vòng.
-- **Thẻ xuất hiện:**
-  - `Ngẫu nhiên — đề xuất`: giữ đúng kiểu trộn độc lập như bản cũ.
-  - `Theo thứ tự nhập`: dòng 1 Input ra thẻ 1, dòng 2 ra thẻ 2… Mặt trước và mặt sau cùng một dòng luôn đi cùng nhau, phù hợp hội thoại/quy trình/câu chuyện.
-- Nếu số thẻ lớn hơn số dòng đang có, game lặp lại từ dòng đầu theo đúng thứ tự; không hiện `Missing Data`.
-- Hai lựa chọn được tự lưu, nằm trong file sao lưu và được khôi phục lại.
-- **Nghiệm thu thật:** trình duyệt với 4 dòng `FRONT-1/BACK-1` → `FRONT-4/BACK-4`: thẻ hiện đúng 1→2→3→4; mở thẻ 1 nhận đúng `BACK-1`; chọn 2 vòng chuyển từ Vòng 1 sang Vòng 2 và số lật về 0; đổi sang ngẫu nhiên thấy thứ tự bị trộn.
+### Mục tiêu
+Biến màn hình có hai Pokémon và nút điểm thành một lượt học ngắn, có chiến thuật, nhưng giáo viên vẫn là người đánh giá đúng/sai.
 
----
+- Hai Pokémon trái/phải lấy **đúng Avatar và Stage hiện tại** của đội đang chơi và đội đối thủ.
+- Chọn Stage 1 đổi tên/màu đội thì màn kỹ năng cũng đổi theo; Stage 2/3 chỉ đổi dạng Avatar.
+- Trung tâm màn hình là thử thách bài học: **⚡ Trả lời đúng**, **🛡️ Cả đội hỗ trợ**, **SKIP**.
+- Bỏ qua/sai được ghi vào danh sách ôn lại ở vòng sau.
+- Đúng liên tiếp 3 lần tạo **Skill Burst** bằng hiệu ứng hình ảnh, không nhân điểm để tránh may rủi lấn át học tập.
 
-## C. PHASE 2 — Ý TƯỞNG MỚI *(chưa làm, chờ Phase 1 xong)*
+### Lộ trình
+
+| Lô | Nội dung | Trạng thái |
+|---|---|---|
+| A | Avatar 2 bên + tiêu đề/màu Skill Arena theo đội/Pokémon thật | ⬜ |
+| B | Nút học: đúng, hỗ trợ đội, skip; theo dõi cần ôn | ⬜ |
+| C | Combo Skill Burst, ưu tiên ôn vòng sau, backup/cài đặt/test Pages | ⬜ |
+
+> Bản chi tiết: `.hermes/plans/2026-10-24_224000-skill-arena-avatar-and-learning-redesign.md`.
+
+### Ý tưởng giữ cho Phase sau
 
 | Mã | Ý tưởng | Mức độ | Trạng thái |
 |---|---|---|---|
-| B | Chuỗi Combo 🔥 (3–5 thẻ liên tiếp → ×2 ×3) | Nhỏ | ⬜ |
 | C | Cửa hàng Kỹ năng 🛒 (dùng điểm mua Khiên/Nhân đôi/Cướp/Đóng băng) | Lớn | ⬜ |
 | D | Đố vui nhanh — Ai bấm nhanh hơn 🔔 (2 đội bấm chuông) | Lớn | ⬜ |
 | E | Rương bí ẩn 🎁 (mỗi 5 thẻ 1 rương: + điểm hoặc sự kiện) | Vừa | ⬜ |
-
-> Sau khi thầy chọn, sẽ thêm Phase 2 vào bảng task của Phase 1 theo đúng quy tắc 2 task/lô.
 
 ---
 

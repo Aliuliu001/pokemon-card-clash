@@ -60,3 +60,19 @@ Sửa phần Input nhập ảnh, tạo chủ đề bị chồng chéo lên nhau 
 - [x] **Task 17**: Thêm chọn `Ngẫu nhiên` hoặc `Theo thứ tự nhập`.
 - [x] **Task 18**: Giữ nguyên cặp Mặt trước/Mặt sau của cùng dòng khi theo thứ tự; thiếu dòng thì lặp đúng thứ tự, không Missing Data.
 - [x] **Task 19**: Lưu/khôi phục hai cài đặt mới qua bộ nhớ và file sao lưu; test trình duyệt thật.
+
+## Đồng bộ Pokémon kho Avatar & số thẻ (anh duyệt 2026-12-02)
+
+- [x] **Task 20**: Đọc lại plan, hòa giải bản mới nhất và tái hiện lỗi danh sách/ảnh LV.1.
+- [x] **Task 21**: Đồng bộ tên/ảnh Stage 1 của đủ 11 slot; giữ nguyên Stage 2/3, hỗ trợ dữ liệu cũ và ảnh dự phòng đúng Pokémon.
+- [x] **Task 22**: Đưa vòng số vào trong dải riêng của card; bảo đảm lưới 9/12/16/20 thẻ không mất cột.
+- [x] **Task 23**: Test 11 slot qua chọn đội, LV.1→LV.3→chơi lại, tải lại, khôi phục bản sao; kiểm tra desktop/mobile và Pages.
+
+## Skill Arena: Avatar động & học tập có chiến thuật (anh duyệt lập kế hoạch 2026-10-24)
+
+- [ ] **Task 16**: Hai Pokémon ở màn kỹ năng lấy Avatar đúng Stage của đội đang chơi và đối thủ
+- [ ] **Task 17**: Tiêu đề/màu màn kỹ năng theo tên và hệ Pokémon đã chọn
+- [ ] **Task 18**: Làm Skill Arena: Trả lời đúng / Cả đội hỗ trợ / SKIP rõ ràng
+- [ ] **Task 19**: Lưu câu bỏ qua/sai để ưu tiên ôn ở vòng tiếp theo
+- [ ] **Task 20**: Combo 3 đúng là hiệu ứng Skill Burst, không nhân điểm
+- [ ] **Task 21**: Cài đặt, backup/restore, test laptop/điện thoại, push Pages.

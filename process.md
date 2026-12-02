@@ -301,3 +301,9 @@ Không cần sửa file ảnh, không cần tool.
 - Mobile 390×740 vẫn cuộn (bản cũ cũng cuộn ~791px, bản mới 855px với 12 thẻ) → **bản cũ cũng bị, không phải lỗi mới**;
   máy chủ thầy dùng là laptop/máy chiếu nên 0 tràn ở 1280/1366/1920 mới là tiêu chí.
 
+## Giai đoạn 16: Đồng bộ Pokémon kho Avatar + số thẻ trong khung (2026-12-02)
+- **Lỗi:** 11 slot đội có thể đã đổi Pokémon ở Stage 1, nhưng danh sách chọn đội, avatar LV.1 sau chọn đội/chơi lại và tên bảng Settings vẫn có đường đọc tên/ID mặc định. Badge số thẻ dùng dịch lên nửa vòng tròn nên có thể chen sang hàng trước.
+- **Sửa:** dùng một dữ liệu danh tính hiệu lực theo ID slot ổn định cho cả hai danh sách, bảng Avatar và tên đội; nếu bản dữ liệu cũ thiếu danh tính nhưng còn Stage 1 thì tự khôi phục từ Stage 1. Avatar LV.1 luôn dùng `resolveAvatarArt(..., 1)`; link hỏng rơi về sprite của Pokémon đã chọn. Không sửa thuật toán Stage 2/3. Badge được đặt trong dải đầu thẻ; CSS nhận số cột trực tiếp để Tailwind CDN không bỏ lưới 9/12 thẻ.
+- **Nghiệm thu trình duyệt thật:** dữ liệu tách riêng cho đủ 11 slot → cả hai dropdown đúng tên, từng slot chọn vào hiện đúng ảnh LV.1; LV.1 → LV.3 → Chơi lại trả về đúng LV.1 đã chọn; reload và restore file JSON vẫn còn 11 tên/ảnh. 9/12/16/20 badge có đủ số liên tục, nằm trong card, desktop 1280×633 / 1366×768 / 1920×1080 không tràn dọc. Mobile 390×740 vẫn ưu tiên không cắt/chồng và còn cuộn như thiết kế cũ.
+- **Kiểm tra mã:** `node --check js/game.js && node --check js/config.js`, 3 test Node (thứ tự thẻ, đồng bộ Pokémon, layout số) đều PASS; cache-buster `?v=20`.
+

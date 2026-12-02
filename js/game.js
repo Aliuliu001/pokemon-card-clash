@@ -1094,12 +1094,13 @@
             if (!img) return;
             const src = typeof art === 'object' ? art.src : art;
             const isFullSrc = typeof src === 'string' && /^(https?:|data:|\.\/|\/)/.test(src);
-            const fb = (teams[teamKey] && teams[teamKey].config) ? teams[teamKey].config.id : '25';
+            // Ảnh lỗi phải rơi về sprite của chính Pokémon đang chọn, không quay về loài mặc định của slot.
+            const fallbackId = (art && typeof art === 'object' && art.pokemonId) || (!isFullSrc && src) || (teams[teamKey] && teams[teamKey].config && teams[teamKey].config.id) || '25';
             if (isFullSrc) {
-                img.onerror = function () { img.onerror = null; img.src = ARTWORK_BASE + fb + '.png'; };
+                img.onerror = function () { img.onerror = null; img.src = ARTWORK_BASE + fallbackId + '.png'; };
                 img.src = src;
             } else {
-                img.onerror = function () { img.onerror=null; img.src = SPRITE_BASE + src + '.png'; };
+                img.onerror = function () { img.onerror = null; img.src = SPRITE_BASE + fallbackId + '.png'; };
                 img.src = ARTWORK_BASE + src + '.png';
             }
         }
@@ -1133,7 +1134,7 @@
             if (badge) {
                 badge.className = 'evo-badge' + (stage === 2 ? ' lv2' : stage === 3 ? ' lv3' : '');
                 badge.innerText = 'LV.' + stage;
-                badge.title = stage === 1 ? `Stage 1 — ${team.config.name}` : `Stage ${stage} — ${art.label || team.config.name}`;
+                badge.title = stage === 1 ? `Stage 1 — ${teamDisplayName(team)}` : `Stage ${stage} — ${art.label || teamDisplayName(team)}`;
                 if (stage > prev) { badge.classList.remove('evo-pop'); void badge.offsetWidth; badge.classList.add('evo-pop'); }
             }
             const box = document.querySelector(`#${teamKey}-panel .team-avatar-box`);
@@ -1154,22 +1155,48 @@
 
         function defaultIdentity(cfg) { return { pokemonId: String(cfg.id), name: cfg.name, palette: { rgb:cfg.rgb, main:cfg.main, light:cfg.light, dark:cfg.dark, text:cfg.text } }; }
         function identityKey(cfg) { return String(cfg.id); }
-        function getTeamIdentity(team) { return TEAM_IDENTITIES[identityKey(team.config)] || defaultIdentity(team.config); }
+        function getIdentityForConfig(cfg) { return TEAM_IDENTITIES[identityKey(cfg)] || defaultIdentity(cfg); }
+        function getTeamIdentity(team) { return getIdentityForConfig(team.config); }
+        function teamDisplayName(team) { return getTeamIdentity(team).name || team.config.name; }
         function saveTeamIdentities() { SafeStore.set(backupDataKey('pokemonClashTeamIdentities'), JSON.stringify(TEAM_IDENTITIES)); }
         function loadTeamIdentities() { try { TEAM_IDENTITIES = JSON.parse(SafeStore.get(backupDataKey('pokemonClashTeamIdentities')) || '{}') || {}; } catch(e) { TEAM_IDENTITIES = {}; } }
+        // Bản cũ có thể đã lưu Stage 1 nhưng chưa có tên/màu. Lấy lại từ Stage 1, không bắt chọn lại.
+        function recoverLegacyStageOneIdentities() {
+            let changed = false;
+            POKEMON_TEAMS.forEach(cfg => {
+                if (TEAM_IDENTITIES[identityKey(cfg)]) return;
+                const stage1 = artOverrideFor(cfg.id, 1);
+                if (!stage1 || !stage1.pokemonId) return;
+                TEAM_IDENTITIES[identityKey(cfg)] = {
+                    pokemonId: String(stage1.pokemonId),
+                    name: (stage1.label || cfg.name).toUpperCase(),
+                    palette: defaultIdentity(cfg).palette
+                };
+                changed = true;
+            });
+            if (changed) saveTeamIdentities();
+        }
+        function syncIdentityViews() {
+            ['team1', 'team2'].forEach(applyIdentityTheme);
+            renderPokeArtTable();
+        }
         function applyIdentityTheme(teamKey) {
             const team = teams[teamKey], identity = getTeamIdentity(team), p = identity.palette || defaultIdentity(team.config).palette;
             const panel = document.getElementById(`${teamKey}-panel`);
             panel.style.setProperty('--t-rgb', p.rgb); panel.style.setProperty('--t-main', p.main); panel.style.setProperty('--t-light', p.light); panel.style.setProperty('--t-dark', p.dark); panel.style.setProperty('--t-text', p.text);
-            const select = document.getElementById(`${teamKey}-select`);
-            if (select) { const opt = [...select.options].find(o => o.value === String(team.config.id)); if (opt) opt.textContent = `TEAM ${identity.name}`; }
-            document.getElementById('main-title').innerText = `CLASH: ${getTeamIdentity(teams.team1).name} vs ${getTeamIdentity(teams.team2).name}`;
+            ['team1-select', 'team2-select'].forEach(selectId => {
+                const select = document.getElementById(selectId);
+                const option = select && [...select.options].find(o => o.value === String(team.config.id));
+                if (option) option.textContent = `TEAM ${identity.name}`;
+            });
+            document.getElementById('main-title').innerText = `CLASH: ${teamDisplayName(teams.team1)} vs ${teamDisplayName(teams.team2)}`;
         }
         function applyTheme(teamKey) {
             const team = teams[teamKey];
             applyIdentityTheme(teamKey);
             const avatarImg = document.getElementById(`${teamKey}-avatar`);
-            if (team.config.customImg) { avatarImg.onerror = null; avatarImg.src = team.config.customImg; } else setAvatarArt(teamKey, team.config.id);
+            if (team.config.customImg) { avatarImg.onerror = null; avatarImg.src = team.config.customImg; }
+            else setAvatarArt(teamKey, resolveAvatarArt(team.config, 1));
             team.highestStageUnlocked = 1; team.evoStage = 0;
             updateEvolution(teamKey); renderBoard(teamKey);
         }
@@ -1180,8 +1207,9 @@
             s1.innerHTML = ''; 
             s2.innerHTML = '';
             POKEMON_TEAMS.forEach(p => {
-                s1.add(new Option(`TEAM ${p.name}`, p.id)); 
-                s2.add(new Option(`TEAM ${p.name}`, p.id));
+                const identity = getIdentityForConfig(p);
+                s1.add(new Option(`TEAM ${identity.name}`, p.id));
+                s2.add(new Option(`TEAM ${identity.name}`, p.id));
                 s1.options[s1.options.length-1].className = "bg-slate-800 text-white"; 
                 s2.options[s2.options.length-1].className = "bg-slate-800 text-white";
             });
@@ -1323,6 +1351,11 @@
             else if (CARDS_PER_TEAM === 20) gridClass = 'grid-cols-4 sm:grid-cols-5';
 
             board.className = `grid ${gridClass} gap-x-1 gap-y-4 sm:gap-x-1.5 sm:gap-y-6 md:gap-x-2 md:gap-y-8 lg:gap-y-10 perspective flex-1 pt-3 sm:pt-4 lg:pt-4 mt-0.5`;
+            // Gán cột trực tiếp để Tailwind CDN không bỏ sót class động sau khi đổi số thẻ.
+            const mobileColumns = CARDS_PER_TEAM === 9 ? 3 : 4;
+            const desktopColumns = CARDS_PER_TEAM === 9 ? 3 : (CARDS_PER_TEAM === 12 ? 4 : (CARDS_PER_TEAM === 16 ? 4 : 5));
+            board.style.setProperty('--card-cols-mobile', mobileColumns);
+            board.style.setProperty('--card-cols-desktop', desktopColumns);
             // Số hàng thẻ — CSS dùng để co thẻ vừa chiều cao màn hình (không phải cuộn xuống)
             const cardRowsForHeight = (CARDS_PER_TEAM === 9) ? 3 : (CARDS_PER_TEAM === 12) ? 3 : 4;
             board.style.setProperty('--card-rows', cardRowsForHeight);
@@ -1381,7 +1414,9 @@
                 revealed.innerHTML = `<div class="w-full h-full flex items-center justify-center text-xs text-slate-500 font-bold">Flipped</div>`;
 
                 const badge = document.createElement('div');
-                badge.className = `absolute top-0 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-white font-black text-slate-800 text-xs sm:text-sm md:text-base w-6 h-6 sm:w-7 sm:h-7 md:w-8 md:h-8 lg:w-9 lg:h-9 rounded-full flex items-center justify-center shadow-md border-[1.5px] sm:border-2 theme-index-badge z-30 tarot-font leading-none backface-hidden`;
+                // Dải đầu thẻ đã được chừa bằng pt-4/pt-5/pt-6 cho mọi kiểu nội dung.
+                // Badge nằm hoàn toàn trong khung, không còn lơ lửng sang hàng trước.
+                badge.className = `absolute top-1 sm:top-1.5 md:top-2 left-1/2 transform -translate-x-1/2 bg-white font-black text-slate-800 text-xs sm:text-sm md:text-base w-6 h-6 sm:w-7 sm:h-7 md:w-8 md:h-8 lg:w-9 lg:h-9 rounded-full flex items-center justify-center shadow-md border-[1.5px] sm:border-2 theme-index-badge z-30 tarot-font leading-none backface-hidden`;
                 badge.innerHTML = i + 1;
 
                 inner.appendChild(cover); 
@@ -2222,7 +2257,14 @@
         document.getElementById('btn-end-early').addEventListener('click', triggerWinCelebration);
         // Nạp kho ảnh (IndexedDB) TRƯỚC khi vẽ game lần đầu, để thẻ bài không hiện "Missing"
         (async () => {
-            try { await loadImagesPool(); await loadAvatarAssets(); await migrateLegacyAvatarOverrides(); renderPokeArtTable(); refreshTeamsArt(); } catch (e) { console.error('Nạp kho ảnh/Avatar lỗi:', e); }
+            try {
+                await loadImagesPool();
+                await loadAvatarAssets();
+                await migrateLegacyAvatarOverrides();
+                recoverLegacyStageOneIdentities();
+                syncIdentityViews();
+                refreshTeamsArt();
+            } catch (e) { console.error('Nạp kho ảnh/Avatar lỗi:', e); }
             initGame();
             renderAlbumSelect(); // vẽ danh sách chủ đề sau khi đã nạp album (Bước 5)
         })();
@@ -3028,11 +3070,14 @@
                       copy + remove +
                     '</div></td>';
             };
-            box.innerHTML = POKEMON_TEAMS.map(cfg =>
-                '<tr class="poke-art-row">' +
-                '<td class="poke-art-name"><span class="poke-team-dot" style="background:' + cfg.main + '"></span><b>TEAM ' + escHtml(cfg.name) + '</b><small>Avatar theo mốc điểm</small></td>' +
-                cell(cfg, 1) + cell(cfg, 2) + cell(cfg, 3) +
-                '</tr>').join('');
+            box.innerHTML = POKEMON_TEAMS.map(cfg => {
+                const identity = getIdentityForConfig(cfg);
+                const palette = identity.palette || defaultIdentity(cfg).palette;
+                return '<tr class="poke-art-row">' +
+                    '<td class="poke-art-name"><span class="poke-team-dot" style="background:' + palette.main + '"></span><b>TEAM ' + escHtml(identity.name) + '</b><small>Avatar theo mốc điểm</small></td>' +
+                    cell(cfg, 1) + cell(cfg, 2) + cell(cfg, 3) +
+                    '</tr>';
+            }).join('');
         }
 
         function setStageOverride(cfgId, stage, entry) {
@@ -3075,8 +3120,10 @@
             const cfg = POKEMON_TEAMS.find(p => p.id === cfgId) || {};
             const old = TEAM_IDENTITIES[cfgId] || defaultIdentity(cfg);
             const next = provider === 'link' ? { pokemonId:String(value), name:(label || 'ẢNH TỰ CHỌN').toUpperCase(), palette:old.palette } : await resolvePokemonIdentity(value, label, old.palette);
-            TEAM_IDENTITIES[cfgId] = next; saveTeamIdentities();
-            ['team1','team2'].forEach(k => { if (String(teams[k].config.id) === String(cfgId)) applyIdentityTheme(k); });
+            TEAM_IDENTITIES[cfgId] = next;
+            saveTeamIdentities();
+            // Cập nhật đủ 11 lựa chọn, bảng Settings và hai đội đang trên sân mà không reset ván.
+            syncIdentityViews();
         }
         async function applyPokeChoice(slot, value, label, provider) {
             if (!slot) return false;
@@ -3269,6 +3316,7 @@
         // Nạp ảnh/nhận diện đã chọn + vẽ bảng (chạy 1 lần khi mở trang)
         loadArtOverrides();
         loadTeamIdentities();
-        ['team1','team2'].forEach(applyIdentityTheme);
-        renderPokeArtTable();
+        recoverLegacyStageOneIdentities();
+        populateSelects();
+        syncIdentityViews();
         refreshTeamsArt();

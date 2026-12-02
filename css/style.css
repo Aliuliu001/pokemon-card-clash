@@ -237,6 +237,11 @@
         }
 
         /* ==== FIT MÀN HÌNH: thẻ bài to rõ, tự co linh hoạt không bị bẹp dúm ==== */
+        /* Cột đặt trực tiếp từ renderBoard để Tailwind CDN không bỏ qua class động. */
+        [style*="--card-cols-mobile"] { grid-template-columns: repeat(var(--card-cols-mobile), minmax(0, 1fr)) !important; }
+        @media (min-width: 640px) {
+            [style*="--card-cols-desktop"] { grid-template-columns: repeat(var(--card-cols-desktop), minmax(0, 1fr)) !important; }
+        }
         @media (min-width: 768px) {
             .card { max-height: max(92px, calc((100vh - 260px) / var(--card-rows, 4))) !important; }
             [style*="--card-rows"] { row-gap: 8px !important; padding-top: 4px !important; }
