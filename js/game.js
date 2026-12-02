@@ -219,9 +219,10 @@
                 roundMode: (document.getElementById('setting-round-mode') || {}).value || ROUND_MODE,
                 cardOrderMode: (document.getElementById('setting-card-order') || {}).value || CARD_ORDER_MODE,
                 scoreSettings: SCORE_SETTINGS,
-                // Task 4 & 7: âm thanh tách riêng + chế độ máy chiếu
+                // Âm thanh: lưu cả hai cờ cũ để tương thích và chế độ loa mới.
                 sfxEnabled: soundEnabled,
                 bgmEnabled: bgmEnabled,
+                audioMode: audioMode,
                 projectorMode: projectorMode
             };
 
@@ -398,9 +399,17 @@
                 if(s.scoreSettings) SCORE_SETTINGS = s.scoreSettings;
                 ROUND_MODE = s.roundMode || 'one-round';
                 CARD_ORDER_MODE = s.cardOrderMode || 'random';
-                // Âm thanh tách riêng + chế độ máy chiếu (Task 4 & Task 7)
-                if (s.sfxEnabled !== undefined) soundEnabled = !!s.sfxEnabled;
-                if (s.bgmEnabled !== undefined) bgmEnabled = !!s.bgmEnabled;
+                // Ưu tiên chế độ loa mới; bản sao cũ vẫn giữ đúng hai cờ âm thanh đã lưu.
+                if (s.audioMode) audioMode = s.audioMode;
+                else {
+                    if (s.sfxEnabled !== undefined) soundEnabled = !!s.sfxEnabled;
+                    if (s.bgmEnabled !== undefined) bgmEnabled = !!s.bgmEnabled;
+                    audioMode = deriveAudioMode();
+                }
+                if (audioMode) {
+                    soundEnabled = audioMode === AUDIO_MODES.SFX_ONLY || audioMode === AUDIO_MODES.GAME_AND_MUSIC;
+                    bgmEnabled = audioMode === AUDIO_MODES.GAME_AND_MUSIC || audioMode === AUDIO_MODES.BGM_ONLY_LEGACY;
+                }
                 if (s.projectorMode !== undefined) setProjectorMode(!!s.projectorMode, true);
             } else if (window.INJECTED_GAME_STATE) {
                 CARDS_PER_TEAM = window.INJECTED_GAME_STATE.settings.cardsCount;
@@ -786,62 +795,36 @@
         const btnScoreContainer = document.getElementById('btn-apply-score-container');
         const btnSkip = document.getElementById('btn-skip');
 
-        let audioCtx; 
-        let isMusicPlaying = false; 
-        let nextNoteTime = 0; 
-        let currentNoteIndex = 0; 
-        let musicTimerId;
-        let currentTrackIndex = 0;
-        const N = { 'C4': 261.63, 'D4': 293.66, 'E4': 329.63, 'F4': 349.23, 'G4': 392.00, 'A4': 440.00, 'B4': 493.88, 'C5': 523.25, 'D5': 587.33, 'E5': 659.25, 'F5': 698.46, 'G5': 783.99, ' ': 0 };
-        
-        const MELODIES = [
-            ['C4','E4','G4','C5', 'G4','E4', 'F4','A4','C5','F5', 'C5','A4', 'G4','B4','D5','G5', 'D5','B4', 'C5','G4','E4','C4', ' ',' '],
-            ['E4','G4','B4','D5', 'B4','G4', 'C4','E4','G4','C5', 'G4','E4', 'F4','A4','C5','E5', 'C5','A4', 'D4','F4','A4','D5', ' ',' '],
-            ['G4','C5','E5','G5', 'E5','C5', 'F4','A4','C5','F5', 'C5','A4', 'D4','G4','B4','D5', 'B4','G4', 'C4','E4','G4','C5', ' ',' ']
-        ];
+        let audioCtx;
+        const BGM_SRC = 'assets/audio/littleroot-town.mp3';
+        let bgmAudio = null;
 
-        function initAudio() { 
-            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); 
-            if (audioCtx.state === 'suspended') audioCtx.resume(); 
+        function initAudio() {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
         }
 
-        function scheduleNotes() {
-            if (!isMusicPlaying || !audioCtx) return;
-            const currentMelody = MELODIES[currentTrackIndex];
-            while (nextNoteTime < audioCtx.currentTime + 0.1) {
-                const note = currentMelody[currentNoteIndex];
-                let noteDuration = 0.15 * tempoMultiplier;
-
-                if (N[note] > 0) {
-                    const osc = audioCtx.createOscillator(); 
-                    const gain = audioCtx.createGain();
-                    osc.connect(gain); 
-                    gain.connect(audioCtx.destination); 
-                    osc.type = 'triangle'; 
-                    osc.frequency.value = N[note];
-                    gain.gain.setValueAtTime(0, nextNoteTime); 
-                    gain.gain.linearRampToValueAtTime(0.02, nextNoteTime + (0.02 * tempoMultiplier)); 
-                    gain.gain.exponentialRampToValueAtTime(0.001, nextNoteTime + noteDuration);
-                    osc.start(nextNoteTime); 
-                    osc.stop(nextNoteTime + noteDuration);
-                }
-                nextNoteTime += noteDuration; 
-                currentNoteIndex = (currentNoteIndex + 1) % currentMelody.length;
+        function getBgmAudio() {
+            if (!bgmAudio) {
+                bgmAudio = new Audio(BGM_SRC);
+                bgmAudio.loop = true;
+                bgmAudio.preload = 'metadata';
+                bgmAudio.volume = 0.18;
             }
-            musicTimerId = setTimeout(scheduleNotes, 25);
+            return bgmAudio;
         }
 
-        function startMusic() { 
-            if (!audioCtx) initAudio(); 
-            if (isMusicPlaying) return; 
-            isMusicPlaying = true; 
-            nextNoteTime = audioCtx.currentTime + 0.1; 
-            scheduleNotes(); 
+        function startMusic() {
+            if (!bgmEnabled) return;
+            const audio = getBgmAudio();
+            const playing = audio.play();
+            if (playing && typeof playing.catch === 'function') playing.catch(() => { /* Browser needs a later user interaction. */ });
         }
 
-        function stopMusic() { 
-            isMusicPlaying = false; 
-            clearTimeout(musicTimerId); 
+        function stopMusic() {
+            if (!bgmAudio) return;
+            bgmAudio.pause();
+            bgmAudio.currentTime = 0;
         }
 
         function playSoundEffect(type) {
@@ -939,68 +922,73 @@
             }
         }
 
-        // ================== THANH ĐIỀU KHIỂN (Task 3/4/5/6/7) ==================
-        // 🔊 SFX và 🎵 nhạc nền là 2 công tắc RIÊNG (Task 4), nhớ trạng thái qua autoSave.
+        // ================== ÂM THANH: một menu loa, ba chế độ đã lưu ==================
+        const AUDIO_MODES = { SFX_ONLY: 'sfx-only', GAME_AND_MUSIC: 'game-and-music', MUTE_ALL: 'mute-all', BGM_ONLY_LEGACY: 'bgm-only' };
+        let audioMode = AUDIO_MODES.MUTE_ALL;
+
+        function deriveAudioMode() {
+            return soundEnabled && bgmEnabled ? AUDIO_MODES.GAME_AND_MUSIC
+                : soundEnabled ? AUDIO_MODES.SFX_ONLY
+                : bgmEnabled ? AUDIO_MODES.BGM_ONLY_LEGACY : AUDIO_MODES.MUTE_ALL;
+        }
+        function setAudioMode(mode, userInitiated) {
+            audioMode = Object.values(AUDIO_MODES).includes(mode) ? mode : AUDIO_MODES.MUTE_ALL;
+            soundEnabled = audioMode === AUDIO_MODES.SFX_ONLY || audioMode === AUDIO_MODES.GAME_AND_MUSIC;
+            bgmEnabled = audioMode === AUDIO_MODES.GAME_AND_MUSIC || audioMode === AUDIO_MODES.BGM_ONLY_LEGACY;
+            if (soundEnabled && userInitiated) initAudio();
+            if (bgmEnabled && userInitiated) startMusic(); else stopMusic();
+            updateSoundIcons();
+            if (userInitiated) autoSave();
+        }
         function updateSoundIcons() {
-            const bS = document.getElementById('btn-sound');
-            const bM = document.getElementById('btn-music');
-            if (bS) {
-                bS.innerText = soundEnabled ? '🔊' : '🔇';
-                bS.classList.toggle('toggled-on', soundEnabled);
-                bS.classList.toggle('toggled-off', !soundEnabled);
-                bS.title = 'Hiệu ứng âm thanh (SFX): ' + (soundEnabled ? 'BẬT' : 'TẮT');
+            const button = document.getElementById('btn-sound');
+            if (button) {
+                const active = audioMode !== AUDIO_MODES.MUTE_ALL;
+                button.innerText = audioMode === AUDIO_MODES.GAME_AND_MUSIC ? '🎵' : active ? '🔊' : '🔇';
+                button.classList.toggle('toggled-on', active);
+                button.classList.toggle('toggled-off', !active);
+                button.title = audioMode === AUDIO_MODES.GAME_AND_MUSIC ? 'Game sounds + music' : audioMode === AUDIO_MODES.SFX_ONLY ? 'Game sounds only' : 'Mute all';
             }
-            if (bM) {
-                bM.innerText = '🎵';
-                bM.classList.toggle('toggled-on', bgmEnabled);
-                bM.classList.toggle('toggled-off', !bgmEnabled);
-                bM.title = 'Nhạc nền (Music): ' + (bgmEnabled ? 'BẬT' : 'TẮT');
-            }
+            document.querySelectorAll('[data-audio-mode]').forEach(item => item.setAttribute('aria-checked', String(item.dataset.audioMode === audioMode)));
             const cbS = document.getElementById('setting-sfx');
             const cbM = document.getElementById('setting-bgm');
             if (cbS) cbS.checked = soundEnabled;
             if (cbM) cbM.checked = bgmEnabled;
         }
-
-        document.getElementById('btn-sound').addEventListener('click', () => {
-            soundEnabled = !soundEnabled;
-            if (soundEnabled) initAudio();
-            updateSoundIcons();
-            autoSave();
-        });
-
-        document.getElementById('btn-music').addEventListener('click', () => {
-            bgmEnabled = !bgmEnabled;
-            if (bgmEnabled) {
-                initAudio();
-                currentTrackIndex = (currentTrackIndex + 1) % MELODIES.length; // mỗi lần bật là 1 bài mới
-                currentNoteIndex = 0;
-                startMusic();
-            } else {
-                stopMusic();
-            }
-            updateSoundIcons();
-            autoSave();
-        });
-
-        // 3 công tắc trong bảng Cài đặt phẳng (Task 4 & Task 7)
         function syncSettingsToggles() {
-            const a = document.getElementById('setting-sfx'); if (a) a.checked = soundEnabled;
-            const b = document.getElementById('setting-bgm'); if (b) b.checked = bgmEnabled;
+            updateSoundIcons();
             const c = document.getElementById('setting-projector'); if (c) c.checked = projectorMode;
         }
+        const soundMenu = document.getElementById('sound-menu');
+        const soundButton = document.getElementById('btn-sound');
+        function closeSoundMenu() {
+            if (soundMenu) soundMenu.classList.add('hidden');
+            if (soundButton) soundButton.setAttribute('aria-expanded', 'false');
+        }
+        if (soundButton) soundButton.addEventListener('click', () => {
+            const opening = soundMenu && soundMenu.classList.contains('hidden');
+            if (opening) { soundMenu.classList.remove('hidden'); soundButton.setAttribute('aria-expanded', 'true'); }
+            else closeSoundMenu();
+        });
+        if (soundMenu) soundMenu.addEventListener('click', event => {
+            const choice = event.target.closest('[data-audio-mode]');
+            if (!choice) return;
+            setAudioMode(choice.dataset.audioMode, true);
+            closeSoundMenu();
+        });
+        document.addEventListener('click', event => {
+            if (soundMenu && !soundMenu.classList.contains('hidden') && !event.target.closest('#sound-menu') && !event.target.closest('#btn-sound')) closeSoundMenu();
+        });
+        document.addEventListener('keydown', event => { if (event.key === 'Escape') closeSoundMenu(); });
+
+        // Settings remains available and stays synchronized with the speaker menu.
         [['setting-sfx'], ['setting-bgm'], ['setting-projector']].forEach(([id]) => {
             const el = document.getElementById(id);
             if (!el) return;
             el.addEventListener('change', () => {
-                if (id === 'setting-sfx') soundEnabled = el.checked;
-                if (id === 'setting-bgm') {
-                    bgmEnabled = el.checked;
-                    if (bgmEnabled) { initAudio(); startMusic(); } else stopMusic();
-                }
+                if (id === 'setting-sfx') setAudioMode(el.checked ? (bgmEnabled ? AUDIO_MODES.GAME_AND_MUSIC : AUDIO_MODES.SFX_ONLY) : (bgmEnabled ? AUDIO_MODES.GAME_AND_MUSIC : AUDIO_MODES.MUTE_ALL), true);
+                if (id === 'setting-bgm') setAudioMode(el.checked ? AUDIO_MODES.GAME_AND_MUSIC : (soundEnabled ? AUDIO_MODES.SFX_ONLY : AUDIO_MODES.MUTE_ALL), true);
                 if (id === 'setting-projector') setProjectorMode(el.checked);
-                updateSoundIcons();
-                autoSave();
             });
         });
 
@@ -1514,6 +1502,19 @@
             isGameStarted = false;
         }
 
+        function resolveGalaxyArt(team) {
+            const stage = team.evoStage || team.highestStageUnlocked || 1;
+            const art = resolveAvatarArt(team.config, stage);
+            const src = art && art.src ? art.src : String(getTeamIdentity(team).pokemonId || team.config.id);
+            const isFullSrc = isFullArtSrc(src);
+            const fallbackId = (art && art.pokemonId) || getTeamIdentity(team).pokemonId || team.config.id;
+            return {
+                src: isFullSrc ? src : ARTWORK_BASE + src + '.png',
+                fallback: SPRITE_BASE + fallbackId + '.png',
+                label: (art && art.label) || teamDisplayName(team)
+            };
+        }
+
         function openZoomModal(teamId, item, cardData, cardElement, revealedElement) {
             isProcessingModal = false; 
             currentActiveCard = { teamId, item, cardData, cardElement, revealedElement };
@@ -1605,19 +1606,17 @@
                 btnSkip.className = "absolute -bottom-8 md:-bottom-12 left-1/2 transform -translate-x-1/2 text-white bg-slate-700 hover:bg-slate-600 px-10 py-2.5 rounded-full font-bold shadow-[0_5px_15px_rgba(0,0,0,0.5)] z-[100] border-2 border-slate-500 transition-colors text-lg md:text-xl tracking-wider uppercase active:scale-95 focus:outline-none cursor-pointer";
             }
 
-            // CARD GALAXY khi mặt sau trống (chỉ visual, logic điểm giữ nguyên)
+            // CARD GALAXY khi mặt sau trống: luôn dùng đúng ảnh/stage đang hiện ở avatar đội.
             if (item.isEmptyBack) {
-                const pokeId = team.config.id;
-                const pokeUrl = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${pokeId}.png`;
-                const pokeFallback = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${pokeId}.png`;
-                const rgb = team.config.rgb;
+                const galaxyArt = resolveGalaxyArt(team);
+                const rgb = (getTeamIdentity(team).palette || team.config).rgb;
                 contentArea.style.display = 'flex';
                 contentArea.innerHTML = `
                     <div class="w-full h-full rounded-2xl flex flex-col items-center justify-center relative overflow-hidden galaxy-bg border border-indigo-500/50">
-                        <img src="${pokeUrl}" onerror="this.onerror=null;this.src='${pokeFallback}'" class="absolute left-[-5%] md:left-[2%] top-1/2 h-[70%] max-w-[38%] object-contain drop-shadow-[0_0_20px_rgba(${rgb},0.8)] z-0 pointer-events-none" style="transform: translateY(-50%);">
-                        <img src="${pokeUrl}" onerror="this.onerror=null;this.src='${pokeFallback}'" class="absolute right-[-5%] md:right-[2%] top-1/2 h-[70%] max-w-[38%] object-contain drop-shadow-[0_0_20px_rgba(${rgb},0.8)] z-0 pointer-events-none" style="transform: translateY(-50%) scaleX(-1);">
+                        <img src="${galaxyArt.src}" alt="${escHtml(galaxyArt.label)}" onerror="this.onerror=null;this.src='${galaxyArt.fallback}'" class="absolute left-[-5%] md:left-[2%] top-1/2 h-[70%] max-w-[38%] object-contain drop-shadow-[0_0_20px_rgba(${rgb},0.8)] z-0 pointer-events-none" style="transform: translateY(-50%);">
+                        <img src="${galaxyArt.src}" alt="${escHtml(galaxyArt.label)}" onerror="this.onerror=null;this.src='${galaxyArt.fallback}'" class="absolute right-[-5%] md:right-[2%] top-1/2 h-[70%] max-w-[38%] object-contain drop-shadow-[0_0_20px_rgba(${rgb},0.8)] z-0 pointer-events-none" style="transform: translateY(-50%) scaleX(-1);">
                         <div class="relative z-10 w-32 h-32 md:w-44 md:h-44 bg-white/90 backdrop-blur-sm rounded-full border-[10px] md:border-[14px] shadow-[0_0_50px_rgba(${rgb},0.6)] flex items-center justify-center overflow-hidden" style="border-color: rgba(${rgb}, 0.8);">
-                            <img src="assets/joy_logo.png" class="w-[95%] h-[95%] object-contain drop-shadow-lg">
+                            <img src="assets/joy_logo.png" class="w-[95%] h-[95%] object-contain drop-shadow-lg" alt="Joy logo">
                         </div>
                         <div class="relative z-10 mt-3 text-white font-black text-lg md:text-3xl tarot-font tracking-widest drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)] text-center px-2">${item.text || ''}</div>
                     </div>
@@ -2509,9 +2508,10 @@
                     roundMode: (document.getElementById('setting-round-mode') || {}).value || ROUND_MODE,
                     cardOrderMode: (document.getElementById('setting-card-order') || {}).value || CARD_ORDER_MODE,
                     scoreSettings: SCORE_SETTINGS,
-                    // Task 4 & 7: mang theo âm thanh + chế độ máy chiếu
+                    // Mang theo cả chế độ loa mới lẫn hai cờ cũ để khôi phục tương thích.
                     sfxEnabled: soundEnabled,
                     bgmEnabled: bgmEnabled,
+                    audioMode: audioMode,
                     projectorMode: projectorMode
                 };
                 const payload = {
@@ -2682,6 +2682,8 @@
                     if (payload.settings.cardOrderMode) CARD_ORDER_MODE = payload.settings.cardOrderMode;
                 }
                 loadData(); // tự renderGrid + renderBoard từ bản đã lưu
+                // Làm mới icon/menu sau khôi phục nhưng không ép trình duyệt tự phát nhạc.
+                setAudioMode(audioMode || deriveAudioMode(), false);
                 renderBoard('team1'); renderBoard('team2');
                 renderAlbumSelect(); renderGallery(); updatePoolUI();
                 await checkMissingImageIds();

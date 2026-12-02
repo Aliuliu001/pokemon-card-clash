@@ -68,6 +68,13 @@ Sửa phần Input nhập ảnh, tạo chủ đề bị chồng chéo lên nhau 
 - [x] **Task 22**: Đưa vòng số vào trong dải riêng của card; bảo đảm lưới 9/12/16/20 thẻ không mất cột.
 - [x] **Task 23**: Test 11 slot qua chọn đội, LV.1→LV.3→chơi lại, tải lại, khôi phục bản sao; kiểm tra desktop/mobile và Pages.
 
+## Galaxy Pokémon + nhạc nền (anh duyệt 2026-12-02)
+
+- [x] **Task 24**: Hai Pokémon hai bên logo Joy lấy đúng ảnh Stage hiện tại của đội đang mở thẻ, gồm ảnh tự chọn/tải lên và tiến hoá.
+- [x] **Task 25**: Gộp loa thành `Game sounds only` / `Game sounds + music` / `Mute all`; nhớ lựa chọn, giữ Settings đồng bộ và bỏ nút nhạc riêng.
+- [x] **Task 26**: Đưa file MP3 Littleroot Town vào asset công khai, phát lặp một instance với âm lượng nền thấp hơn hiệu ứng.
+- [x] **Task 27**: Test Node + trình duyệt: đổi Pikachu→Bellsprout, thẻ mặt sau trống, chơi lại, audio modes, cache-buster và Pages sau khi phát hành.
+
 ## Skill Arena: Avatar động & học tập có chiến thuật (anh duyệt lập kế hoạch 2026-10-24)
 
 - [ ] **Task 16**: Hai Pokémon ở màn kỹ năng lấy Avatar đúng Stage của đội đang chơi và đối thủ
