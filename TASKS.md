@@ -39,7 +39,7 @@ Sửa phần Input nhập ảnh, tạo chủ đề bị chồng chéo lên nhau 
 - [x] **Task 5**: Bổ sung chọn / tải / bỏ ảnh tự chọn / sao chép Stage
 - [x] **Task 6**: Backup/restore gồm cả avatar tải lên
 - [x] **Task 7**: Test bảng 11 đội, IndexedDB, điểm → Stage, reset về Stage 1
-- [x] **Task 8**: Push GitHub và kiểm tra trang online (`5689e9a`).
+- [x] **Task 8**: Push lên GitHub và kiểm tra trang online (`5689e9a`).
 
 ## Avatar: tự điền Stage theo Pokémon chọn (anh yêu cầu 2026-10-24)
 
@@ -73,7 +73,14 @@ Sửa phần Input nhập ảnh, tạo chủ đề bị chồng chéo lên nhau 
 - [x] **Task 24**: Hai Pokémon hai bên logo Joy lấy đúng ảnh Stage hiện tại của đội đang mở thẻ, gồm ảnh tự chọn/tải lên và tiến hoá.
 - [x] **Task 25**: Gộp loa thành `Game sounds only` / `Game sounds + music` / `Mute all`; nhớ lựa chọn, giữ Settings đồng bộ và bỏ nút nhạc riêng.
 - [x] **Task 26**: Đưa file MP3 Littleroot Town vào asset công khai, phát lặp một instance với âm lượng nền thấp hơn hiệu ứng.
-- [x] **Task 27**: Test Node + trình duyệt: đổi Pikachu→Bellsprout, thẻ mặt sau trống, chơi lại, audio modes, cache-buster và Pages sau khi phát hành.
+- [x] **Task 27**: Test Node + trình duyệt: đổi Pikachu→Bellsprout, thẻ mặt sau trống, audio modes, cache-buster và Pages sau khi phát hành.
+
+## Lô 4 mục đã duyệt (2026-12-02)
+
+- [x] **Task 28**: Đổi nút 🎵 trên thanh công cụ thành bật/tắt nhạc nền trực tiếp; giữ SFX và BGM độc lập trong Settings, SFX mặc định bật cho phiên mới.
+- [x] **Task 29**: Test và sửa Steal 25% + 50% không nhận timer/bom từ dòng bài học; kiểm tra phép tính, điểm âm/0 và timer đã tắt.
+- [x] **Task 30**: Team Challenge: avatar đội thắng lắc và sáng viền trong lúc quay điểm, khóa hai lựa chọn và chỉ cộng một lần.
+- [x] **Task 31**: Bonus sáu Pokémon Fire/Water/Grass/Electric/Psychic/Ghost, sáu màu, lựa chọn ngẫu nhiên không trùng, layout galaxy 3×2.
 
 ## Skill Arena: Avatar động & học tập có chiến thuật (anh duyệt lập kế hoạch 2026-10-24)
 

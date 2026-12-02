@@ -297,6 +297,12 @@ Biến màn hình có hai Pokémon và nút điểm thành một lượt học n
 - [ ] Bonus: lưới 6 bóng có tên dưới ảnh; chọn xong làm nổi quả đó và kết quả thưởng. Không để nút Apply thường cộng thêm trong lúc skill đang xử lý.
 - [ ] Kiểm tra tất cả chế độ mặt sau full/image/text/points và nhánh mặt sau trống galaxy; không chỉ sửa một nhánh rồi bỏ sót nhánh đang thấy trong ảnh.
 
+### D5b. Lô đã duyệt 2026-12-02 — thực hiện đủ 4 mục
+- [x] Nút 🎵 trên thanh công cụ bấm trực tiếp bật/tắt nhạc nền; sáng khi nhạc bật, tối khi tắt. Hai công tắc SFX/BGM trong Settings còn độc lập; SFX mặc định bật ở phiên mới, lựa chọn đã lưu được giữ.
+- [x] Steal 25% và 50% không nhận timer/fuse của dòng bài học, nên không kích hoạt tiếng nổ/bom do hết giờ. Test: đối thủ 430 → 107 / 215; đối thủ âm → 0.
+- [x] Team Challenge: bấm đội thắng khóa cả hai lựa chọn, riêng avatar thắng lắc + viền sáng trong lúc quay điểm; chốt điểm thì dừng lắc, giữ viền đến khi đóng.
+- [x] Bonus: sáu Pokémon cố định theo Fire/Water/Grass/Electric/Psychic/Ghost và sáu màu, mỗi lần mở lấy ngẫu nhiên một Pokémon khác nhau cho từng hệ; không liên quan mức thưởng.
+
 ### D6. Trình tự và nghiệm thu trước phát hành
 1. Sửa âm thanh → card hover → skill/công thức thưởng → bố cục; giữ nguyên bài học, kho ảnh, lựa chọn Pokémon, Settings và chế độ khác.
 2. Viết test lỗi trước từng nhóm, xác nhận fail rồi sửa và chạy lại. File chính dự kiến: `index.html`, `css/style.css`, `js/game.js`, `js/config.js`; test audio/UI, hover, skill/reward và back-layout trong `tests/`.

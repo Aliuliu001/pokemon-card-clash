@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Pokemon Cards</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="css/style.css?v=22">
+    <link rel="stylesheet" href="css/style.css?v=23">
 </head>
 <body class="p-1 md:p-2 pb-3 md:pb-3 flex flex-col items-center relative overflow-x-hidden">
 
@@ -119,14 +119,7 @@
             <span id="special-mode-indicator" class="absolute -bottom-0 -right-0 w-2.5 h-2.5 md:w-3 md:h-3 rounded-full border border-slate-800 bg-red-500 transition-colors pointer-events-none z-50"></span>
         </div>
 
-        <div class="relative flex-shrink-0">
-            <button id="btn-sound" class="tool-btn" title="Sound options" aria-haspopup="menu" aria-expanded="false">🔇</button>
-            <div id="sound-menu" class="sound-menu hidden" role="menu" aria-label="Sound options">
-                <button type="button" data-audio-mode="sfx-only" role="menuitem">🔊 Game sounds only</button>
-                <button type="button" data-audio-mode="game-and-music" role="menuitem">🎵 Game sounds + music</button>
-                <button type="button" data-audio-mode="mute-all" role="menuitem">🔇 Mute all</button>
-            </div>
-        </div>
+        <button id="btn-sound" class="tool-btn toggled-off" title="Background music: OFF" aria-pressed="false">🎵</button>
         <button id="btn-history" class="tool-btn" title="📜 Nhật ký điểm &amp; Hoàn tác (Undo)">📜</button>
         <button id="btn-projector" class="tool-btn" title="📽️ Chế độ máy chiếu (phóng to số/chữ)">📽️</button>
         <button id="btn-backup-quick" class="tool-btn" title="💾 Tải bản sao lưu (file JSON)">💾</button>
@@ -555,8 +548,8 @@
         </div>
     </div>
 
-    <script src="js/config.js?v=22"></script>
-    <script src="js/game.js?v=22"></script>
+    <script src="js/config.js?v=23"></script>
+    <script src="js/game.js?v=23"></script>
 
 </body>
 </html>

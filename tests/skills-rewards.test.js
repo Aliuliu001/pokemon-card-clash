@@ -16,10 +16,11 @@ assert.match(game, /function getRewardRange\(\)/, 'Challenge and Bonus need one 
 assert.match(game, /Math\.ceil\(1\.5 \* (?:Number\()?SCORE_SETTINGS\.posMin\)?\)/, 'The shared reward minimum must be 1.5 × positive minimum, rounded up');
 assert.match(game, /Math\.floor\(1\.5 \* (?:Number\()?SCORE_SETTINGS\.posMax\)?\)/, 'The shared reward maximum must be 1.5 × positive maximum, rounded down');
 assert.match(game, /function beginTeamChallenge\(teamId\)/, 'Team Challenge must let the organiser choose a winner');
-assert.match(game, /function beginBonus\(teamId\)/, 'Bonus must offer Poké Balls');
-assert.match(game, /BONUS_BALLS/, 'Bonus must contain six equally weighted Poké Ball choices');
+assert.match(game, /function beginBonus\(teamId\)/, 'Bonus must offer six Pokémon choices');
+assert.match(game, /BONUS_POKEMON_TYPES/, 'Bonus must contain six typed Pokémon choices');
 assert.match(game, /challengeRewardLocked|bonusRewardLocked/, 'Rewards must be locked before their animation runs');
 assert.match(game, /Math\.max\(0, otherTeam\.score\)/, 'Steal must never take points from a zero or negative opponent');
+assert.match(game, /const timeLimit = isTimedSkill \? 0 : \(parseFloat\(item\.time\) \|\| 0\);/, 'Deferred Challenge/Bonus cards must not inherit the lesson timer');
 
 assert.match(html, /id="skill-action-modal"/, 'Skill actions need their own modal');
-console.log('PASS: approved skills and shared Challenge/Bonus reward contract exist');
+console.log('PASS: approved skills, reward contract, and no-timer Steal path exist');

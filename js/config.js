@@ -22,7 +22,30 @@ const MAX_ROWS = 100;
             { id: 'STEAL_25', type: 'attack', name: 'STEAL 25%', icon: '🥷', desc: 'Take 25% of the opponent score.', count: 1 },
             { id: 'STEAL_50', type: 'attack', name: 'STEAL 50%', icon: '🥷⚡', desc: 'Take 50% of the opponent score.', count: 1 },
             { id: 'TEAM_CHALLENGE', type: 'buff', name: 'TEAM CHALLENGE', icon: '✊✋✌️', desc: 'Rock, paper, scissors — teacher selects the winner.', count: 1 },
-            { id: 'BONUS', type: 'buff', name: 'BONUS', icon: '🎁', desc: 'Choose one Poké Ball for a random bonus.', count: 1 }
+            { id: 'BONUS', type: 'buff', name: 'BONUS', icon: '🎁', desc: 'Choose one Pokémon for a random bonus.', count: 1 }
+        ];
+
+        // BONUS: six fixed type/color slots. Each popup randomly picks one distinct
+        // Pokémon from each local pool; no network call is needed while playing.
+        const BONUS_POKEMON_TYPES = [
+            { type: 'fire', name: 'Fire', color: '#f97316', icon: '🔴', pokemon: [
+                { id: '4', name: 'CHARMANDER' }, { id: '58', name: 'GROWLITHE' }, { id: '390', name: 'CHIMCHAR' }
+            ] },
+            { type: 'water', name: 'Water', color: '#3b82f6', icon: '🔵', pokemon: [
+                { id: '7', name: 'SQUIRTLE' }, { id: '54', name: 'PSYDUCK' }, { id: '393', name: 'PIPLUP' }
+            ] },
+            { type: 'grass', name: 'Grass', color: '#22c55e', icon: '🟢', pokemon: [
+                { id: '1', name: 'BULBASAUR' }, { id: '152', name: 'CHIKORITA' }, { id: '387', name: 'TURTWIG' }
+            ] },
+            { type: 'electric', name: 'Electric', color: '#eab308', icon: '🟡', pokemon: [
+                { id: '25', name: 'PIKACHU' }, { id: '125', name: 'ELECTABUZZ' }, { id: '403', name: 'SHINX' }
+            ] },
+            { type: 'psychic', name: 'Psychic', color: '#ec4899', icon: '🩷', pokemon: [
+                { id: '63', name: 'ABRA' }, { id: '280', name: 'RALTS' }, { id: '677', name: 'ESPURR' }
+            ] },
+            { type: 'ghost', name: 'Ghost', color: '#a855f7', icon: '🟣', pokemon: [
+                { id: '92', name: 'GASTLY' }, { id: '200', name: 'MISDREAVUS' }, { id: '607', name: 'LITWICK' }
+            ] }
         ];
 
         let SCORE_SETTINGS = { posMin: 10, posMax: 100, negMin: 10, negMax: 40, evoLv2: 150, evoLv3: 400 };
