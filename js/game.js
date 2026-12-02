@@ -1793,16 +1793,10 @@
             const fuseContainer = document.getElementById('fuse-container');
             const fuseBar = document.getElementById('fuse-bar');
             const fuseText = document.getElementById('fuse-text');
-            const edgeFuse = document.getElementById('bomb-edge-fuse');
-            const edgeFusePath = document.getElementById('bomb-edge-fuse-path');
-            const edgeEmber = document.getElementById('bomb-edge-ember');
-
             // Challenge/Bonus are organiser-driven skills, never timed lesson cards.
             const isTimedSkill = isDeferredSkillCard(cardData);
             const bombFuseTime = isBomb && bombFuseEnabled ? normalizeBombFuseSeconds(bombFuseSeconds) : 0;
             const timeLimit = bombFuseTime || (isTimedSkill ? 0 : (parseFloat(item.time) || 0));
-            const usesBombFuse = bombFuseTime > 0;
-            edgeFuse.classList.toggle('hidden', !usesBombFuse);
 
             const btnScore = btnScoreContainer.querySelector('#btn-apply-score');
 
@@ -1823,12 +1817,6 @@
                     const percent = (timeLeft / totalTime) * 100;
                     fuseBar.style.width = `${percent}%`;
                     fuseText.innerText = `${timeLeft.toFixed(1)}s`;
-                    if (usesBombFuse) {
-                        edgeFuse.classList.toggle('urgent', percent < 30);
-                        edgeFusePath.style.strokeDasharray = `${100 - percent} 100`;
-                        edgeEmber.style.offsetPath = "path('M 2 98 L 2 3 L 96 3')";
-                        edgeEmber.style.offsetDistance = `${100 - percent}%`;
-                    }
                     if (percent < 30) { fuseBar.classList.replace('bg-yellow-400', 'bg-red-500'); if (Math.floor(timeLeft * 10) % 2 === 0) playSoundEffect('tick'); }
                     else if (percent < 60) fuseBar.classList.replace('bg-green-500', 'bg-yellow-400');
                     if (timeLeft <= 0) {
@@ -1842,7 +1830,6 @@
                 bombInterval = setInterval(updateFuse, 100);
             } else {
                 fuseContainer.classList.add('hidden');
-                edgeFuse.classList.add('hidden');
             }
             modal.classList.remove('hidden');
             modal.classList.add('flex');
@@ -1851,7 +1838,6 @@
         function closeZoomModal() {
             isProcessingModal = false;
             clearInterval(bombInterval);
-            document.getElementById('bomb-edge-fuse').classList.add('hidden');
             modal.classList.add('hidden');
             modal.classList.remove('flex');
             currentActiveCard = null;

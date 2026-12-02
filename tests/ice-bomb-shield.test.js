@@ -19,13 +19,15 @@ assert.match(game, /const bombFuseTime = isBomb && bombFuseEnabled \? normalizeB
 assert.match(game, /const timeLimit = bombFuseTime \|\| \(isTimedSkill \? 0 : \(parseFloat\(item\.time\) \|\| 0\)\);/, 'Non-bomb timing must remain intact');
 assert.match(game, /function resolveBombFuse\(\)/, 'Bomb fuse needs one resolution gate');
 assert.match(game, /if \(!currentActiveCard \|\| isProcessingModal\) return;/, 'Resolution gate must stop collisions/double scoring');
-assert.match(html, /id="bomb-edge-fuse"/, 'Modal must contain the edge fuse overlay');
-assert.match(css, /\.bomb-edge-fuse/, 'Edge fuse must be styled responsively');
+assert.doesNotMatch(html, /id="bomb-edge-fuse"/, 'Bomb must not show a burning wire around the card frame');
+assert.doesNotMatch(css, /\.bomb-edge-fuse/, 'Bomb border-fuse styling must be removed');
+assert.match(html, /id="fuse-container" class="hidden absolute -top-8 left-6 right-0/, 'Countdown bar must sit above the card top edge and reach the bomb side');
 
 // Snow control keeps manual defuse and has the requested ice styling/artwork.
 assert.match(game, /assets\/bomb-snow\.jpg/, 'Bomb defuse control must use supplied snow artwork');
 assert.match(game, /btnSkip\.setAttribute\('aria-label', 'Freeze bomb'\)/, 'Snow control must have an accessible action label');
 assert.match(css, /\.bomb-freeze-button/, 'Snow control must have its own icy button style');
+assert.match(css, /\.bomb-freeze-button img \{ display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; border-radius: 50%;/, 'Snow artwork must fully fill the circular frame');
 assert.match(game, /function skipHandler\(isManualDefuse = true\)/, 'Existing manual defuse path must stay in place');
 
 // A shield blocks exactly one ordinary bomb loss and undo snapshots include shield state.
