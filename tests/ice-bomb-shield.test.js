@@ -22,6 +22,12 @@ assert.match(game, /if \(!currentActiveCard \|\| isProcessingModal\) return;/, '
 assert.doesNotMatch(html, /id="bomb-edge-fuse"/, 'Bomb must not show a burning wire around the card frame');
 assert.doesNotMatch(css, /\.bomb-edge-fuse/, 'Bomb border-fuse styling must be removed');
 assert.match(html, /id="fuse-container" class="hidden absolute -top-8 left-6 right-0/, 'Countdown bar must sit above the card top edge and reach the bomb side');
+assert.match(html, /id="fuse-bar"/, 'Bomb must retain one horizontal shrinking time bar');
+assert.match(html, /id="fuse-text"/, 'Bomb time bar must retain its countdown number');
+assert.doesNotMatch(html, /Q 12 10 20 4/, 'Static bomb placeholder must not keep the curved wick');
+assert.doesNotMatch(game, /Q 12 10 20 4/, 'Live bomb must not keep the curved wick above it');
+assert.doesNotMatch(html, /spark-fx/, 'Static bomb placeholder must not keep the flashing wick spark');
+assert.doesNotMatch(game, /<div class=["']spark-fx/, 'Live bomb markup must not create the flashing wick spark');
 
 // Snow control keeps manual defuse and has the requested ice styling/artwork.
 assert.match(game, /assets\/bomb-snow\.jpg/, 'Bomb defuse control must use supplied snow artwork');

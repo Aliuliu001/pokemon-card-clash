@@ -1748,8 +1748,6 @@
             } else {
                 btnScoreContainer.innerHTML = `
                     <button id="btn-apply-score" class="relative ${scoreBtnSize} bomb-active text-white rounded-full flex items-center justify-center cursor-pointer transition-transform z-50 border-none outline-none focus:outline-none">
-                        <svg class="absolute -top-4 left-1/2 transform -translate-x-1/2 w-10 h-10 md:-top-6 md:w-14 md:h-14 text-amber-700 z-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-width="4" d="M12 20 Q 12 10 20 4"></path></svg>
-                        <div class="spark-fx absolute -top-6 right-2 md:-top-8 md:right-5 w-6 h-6 md:w-8 md:h-8 bg-yellow-400 rounded-full spark mix-blend-screen shadow-[0_0_20px_#fef08a] z-10 flex items-center justify-center"><div class="w-full h-full bg-white rounded-full animate-ping opacity-75"></div></div>
                         <span class="${scoreTextSize} font-black text-red-500 tarot-font drop-shadow-[0_0_10px_rgba(239,68,68,1)] z-20 transition-colors duration-500">${cardData.value}</span>
                     </button>
                 `;

@@ -22,6 +22,7 @@
 | 9 | 2026-12-02 | Steal 25% / 50% | Thẻ Steal có thể thừa hưởng thời gian của dòng bài học, nên khi hết giờ chạy nhánh tiếng nổ/bom dù Steal không phải bom. | `js/game.js` (`openZoomModal`, timer/fuse) | Xếp Steal 25% và 50% vào nhóm skill không nhận timer; giữ timer/bom cho thẻ bài thường và bom thật. Đã kiểm tra 430→107/215, âm/0→0. | ✅ 2026-12-02 |
 | 23 | 2026-12-02 | Bomb / Shield / Challenge | Bomb dùng thời gian của lá bài nên không có dây cháy riêng, nút cứu là kéo, shield không chặn bomb thường và nền cua có nguy cơ sót sang Bonus. | `index.html`, `css/style.css`, `js/game.js` | Thêm thanh đếm 1–60 giây (mặc định 7), một cổng xử lý chống trừ hai lần, nút tuyết, shield snapshot cho Hoàn tác và class nền cua chỉ ở Team Challenge. | ✅ 2026-12-02 |
 | 24 | 2026-12-02 | Bomb UI | Ảnh tuyết bị thu nhỏ bên trong nút tròn; hiệu ứng dây cháy chạy quanh viền làm rối màn hình; thanh countdown thấp và chưa chạm phía bomb. | `index.html`, `css/style.css`, `js/game.js` | Cho ảnh tuyết phủ đúng trong khung tròn, xoá hoàn toàn dây cháy chạy quanh viền, nâng thanh countdown lên sát viền trên và kéo đến đầu bomb. | ✅ 2026-12-02 |
+| 25 | 2026-12-03 | Bomb UI refinement | Dù đã bỏ dây cháy quanh viền, bomb còn ngòi cong và tia lửa nên nhìn vẫn rối; cần chỉ còn timebar nối bomb. | `index.html`, `js/game.js` | Xóa ngòi/tia lửa ở cả bomb mẫu và bomb hiển thị thật; giữ một timebar có số đếm nằm trên viền và nối vào bomb. | ✅ 2026-12-03 |
 
 ---
 
