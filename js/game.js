@@ -194,6 +194,12 @@
         let projectorMode = false;  // 📽️ chế độ máy chiếu
         let bombFuseEnabled = true;
         let bombFuseSeconds = 7;
+        // Balanced is the safe default for both new and older saved games.
+        let SCORE_MODE = 'balanced';
+
+        function normalizeScoreMode(value) {
+            return value === 'random' ? 'random' : 'balanced';
+        }
 
         function normalizeBombFuseSeconds(value) {
             const parsed = Number(value);
@@ -242,6 +248,7 @@
                 timerEnabled: document.getElementById('setting-timer-enabled').value === 'on',
                 roundMode: (document.getElementById('setting-round-mode') || {}).value || ROUND_MODE,
                 cardOrderMode: (document.getElementById('setting-card-order') || {}).value || CARD_ORDER_MODE,
+                scoreMode: SCORE_MODE,
                 scoreSettings: SCORE_SETTINGS,
                 // Hai công tắc âm thanh độc lập.
                 sfxEnabled: soundEnabled,
@@ -424,6 +431,7 @@
                 if(s.scoreSettings) SCORE_SETTINGS = s.scoreSettings;
                 ROUND_MODE = s.roundMode || 'one-round';
                 CARD_ORDER_MODE = s.cardOrderMode || 'random';
+                SCORE_MODE = normalizeScoreMode(s.scoreMode);
                 // Cài đặt mới giữ hai công tắc độc lập. Bản cũ có audioMode được
                 // chuyển một lần nhưng không ghi đè lựa chọn đã lưu của người dùng.
                 if (s.sfxEnabled !== undefined) soundEnabled = !!s.sfxEnabled;
@@ -672,6 +680,26 @@
         });
 
         // Bảng cài đặt phẳng (Task 4): mở Settings modal + nhảy tới phần điểm/âm thanh
+        function formatBalanceThreshold(threshold) {
+            return Number.isInteger(threshold) ? String(threshold) : String(Number(threshold.toFixed(2)));
+        }
+        function syncScoreModeUI() {
+            const selected = normalizeScoreMode(SCORE_MODE);
+            document.querySelectorAll('input[name="score-mode"]').forEach(input => { input.checked = input.value === selected; });
+            const helper = document.getElementById('score-mode-helper');
+            if (!helper) return;
+            if (selected === 'random') {
+                helper.textContent = 'Scores do not affect Bomb odds or point values. Bomb chance: 30% after the first normal draw.';
+                return;
+            }
+            const threshold = formatBalanceThreshold(getBalanceThreshold());
+            helper.textContent = `Balancing starts at a ${threshold}-point gap. Bomb: leader ≈67%, trailing team 15%.`;
+        }
+        function setScoreMode(mode) {
+            SCORE_MODE = normalizeScoreMode(mode);
+            syncScoreModeUI();
+            autoSave();
+        }
         function refreshScoreSettingValues() {
             document.getElementById('val-posMin').innerText = SCORE_SETTINGS.posMin;
             document.getElementById('val-posMax').innerText = SCORE_SETTINGS.posMax;
@@ -683,6 +711,7 @@
             SCORE_SETTINGS.evoLv3 = th.lv3;
             document.getElementById('val-evoLv2').innerText = th.lv2;
             document.getElementById('val-evoLv3').innerText = th.lv3;
+            syncScoreModeUI();
         }
         function openSettingsModal(scrollToScore) {
             const sm = document.getElementById('settings-modal');
@@ -696,6 +725,11 @@
             }
         }
         document.getElementById('btn-score-settings').addEventListener('click', () => openSettingsModal(true));
+        document.querySelectorAll('input[name="score-mode"]').forEach(input => {
+            input.addEventListener('change', () => {
+                if (input.checked) setScoreMode(input.value);
+            });
+        });
 
         window.updateScoreSetting = function(key, delta) {
             // Chuẩn hoá ngưỡng tiến hoá (cài đặt lưu từ bản cũ chưa có 2 trường này)
@@ -733,6 +767,7 @@
             document.getElementById('val-negMax').innerText = '-' + SCORE_SETTINGS.negMax;
             document.getElementById('val-evoLv2').innerText = SCORE_SETTINGS.evoLv2;
             document.getElementById('val-evoLv3').innerText = SCORE_SETTINGS.evoLv3;
+            syncScoreModeUI();
             if (key === 'evoLv2' || key === 'evoLv3') {
                 updateEvolution('team1'); // chỉnh ngưỡng xong thấy ngay cấp độ đổi
                 updateEvolution('team2');
@@ -1416,38 +1451,55 @@
             }
         }
 
+        function getBalanceThreshold(settings = SCORE_SETTINGS) {
+            const min = Number(settings.posMin);
+            const max = Number(settings.posMax);
+            if (!Number.isFinite(min) || !Number.isFinite(max) || min <= 0 || max < min) return 15;
+            return 1.5 * ((min + max) / 2);
+        }
+
+        function getBombChance(diff, threshold, mode = SCORE_MODE) {
+            if (normalizeScoreMode(mode) === 'random') return 0.30;
+            if (diff >= threshold) return 2 / 3;
+            if (diff <= -threshold) return 0.15;
+            return 0.30;
+        }
+
         function generateDynamicValue(teamId) {
             const current = teams[teamId];
             const other = teams[teamId === 'team1' ? 'team2' : 'team1'];
             const diff = current.score - other.score;
+            const scoreMode = normalizeScoreMode(SCORE_MODE);
 
             let validPos = [];
-            for (let i = SCORE_SETTINGS.posMin; i <= SCORE_SETTINGS.posMax; i+=10) validPos.push(i);
+            for (let i = SCORE_SETTINGS.posMin; i <= SCORE_SETTINGS.posMax; i += 10) validPos.push(i);
             if (validPos.length === 0) validPos = [10];
 
             let validNeg = [];
-            for (let i = SCORE_SETTINGS.negMin; i <= SCORE_SETTINGS.negMax; i+=10) validNeg.push(-i);
+            for (let i = SCORE_SETTINGS.negMin; i <= SCORE_SETTINGS.negMax; i += 10) validNeg.push(-i);
             if (validNeg.length === 0) validNeg = [-10];
 
-            let max_v = other.score - current.score + 30;
-            let min_v = other.score - current.score - 30;
+            let availablePos = validPos;
+            let availableNeg = validNeg;
+            const threshold = getBalanceThreshold();
+            const needsBalancing = scoreMode === 'balanced' && Math.abs(diff) >= threshold;
 
-            let availablePos = validPos.filter(v => v <= max_v && v >= min_v);
-            let availableNeg = validNeg.filter(v => v <= max_v && v >= min_v);
+            // Only Balanced mode at/over its one shared threshold narrows values.
+            if (needsBalancing) {
+                const target = other.score - current.score;
+                const maxValue = target + threshold;
+                const minValue = target - threshold;
+                availablePos = validPos.filter(v => v <= maxValue && v >= minValue);
+                availableNeg = validNeg.filter(v => v <= maxValue && v >= minValue);
 
-            if (availablePos.length === 0) availablePos = validPos.slice(0, Math.max(1, Math.floor(validPos.length/2)));
-            if (availableNeg.length === 0) availableNeg = validNeg.slice(0, Math.max(1, Math.floor(validNeg.length/2)));
-
-            let isNegative = false;
-            if (current.flipped > 0) {
-                if (diff > 20) isNegative = Math.random() < 0.8;
-                else if (diff < -20) isNegative = Math.random() < 0.1;
-                else isNegative = Math.random() < 0.3;
+                if (availablePos.length === 0) availablePos = validPos.slice(0, Math.max(1, Math.floor(validPos.length / 2)));
+                if (availableNeg.length === 0) availableNeg = validNeg.slice(0, Math.max(1, Math.floor(validNeg.length / 2)));
             }
 
-            return isNegative
-                ? availableNeg[Math.floor(Math.random() * availableNeg.length)]
-                : availablePos[Math.floor(Math.random() * availablePos.length)];
+            // The first normal card always awards points. Later cards use the active mode.
+            const isNegative = current.flipped > 0 && Math.random() < getBombChance(diff, threshold, scoreMode);
+            const candidates = isNegative ? availableNeg : availablePos;
+            return candidates[Math.floor(Math.random() * candidates.length)];
         }
 
         // Tạo danh sách thẻ trước khi vẽ. input-order giữ nguyên một dòng Input;
@@ -2683,6 +2735,7 @@
                     timerEnabled: ((document.getElementById('setting-timer-enabled') || {}).value) === 'on',
                     roundMode: (document.getElementById('setting-round-mode') || {}).value || ROUND_MODE,
                     cardOrderMode: (document.getElementById('setting-card-order') || {}).value || CARD_ORDER_MODE,
+                    scoreMode: SCORE_MODE,
                     scoreSettings: SCORE_SETTINGS,
                     // Hai công tắc âm thanh độc lập.
                     sfxEnabled: soundEnabled,

@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Pokemon Cards</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="css/style.css?v=23">
+    <link rel="stylesheet" href="css/style.css?v=27">
 </head>
 <body class="p-1 md:p-2 pb-3 md:pb-3 flex flex-col items-center relative overflow-x-hidden">
 
@@ -206,6 +206,15 @@
             <!-- ĐIỂM SỐ + TIẾN HOÁ + ÂM THANH: gọn thành các nhóm rõ ràng -->
             <div id="score-settings-section" class="bg-slate-900 p-3 md:p-4 rounded-xl border border-slate-600 mb-3 shadow-inner">
                 <h3 class="text-yellow-400 font-bold text-sm md:text-base uppercase mb-3">📐 Điểm Số, Tiến Hoá &amp; Âm Thanh</h3>
+                <section class="score-mode-control" aria-labelledby="score-mode-label">
+                    <span id="score-mode-label" class="score-mode-label">Score Mode</span>
+                    <div class="score-mode-options" role="radiogroup" aria-labelledby="score-mode-label">
+                        <label><input type="radio" name="score-mode" value="balanced"> <span>Balanced</span></label>
+                        <label><input type="radio" name="score-mode" value="random"> <span>Random</span></label>
+                    </div>
+                    <p id="score-mode-helper" class="score-mode-helper" aria-live="polite"></p>
+                    <p class="score-mode-note">Applies to the next normal card. No restart needed.</p>
+                </section>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                     <section class="score-group score-group-positive">
                         <h4>➕ Điểm cộng</h4>
@@ -548,8 +557,8 @@
         </div>
     </div>
 
-    <script src="js/config.js?v=26"></script>
-    <script src="js/game.js?v=26"></script>
+    <script src="js/config.js?v=27"></script>
+    <script src="js/game.js?v=27"></script>
 
 </body>
 </html>

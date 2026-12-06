@@ -325,6 +325,31 @@
         .sound-menu button[aria-checked="true"] { background: #14532d; color: #bbf7d0; }
 
         /* ============ SETTINGS: CỤM ĐIỂM GỌN, SÁNG, DỄ CHỈNH ============ */
+        .score-mode-control {
+            display: grid;
+            grid-template-columns: auto minmax(0, 1fr);
+            gap: .55rem .8rem;
+            align-items: center;
+            margin: 0 0 .75rem;
+            padding: .7rem .75rem;
+            border: 1px solid rgba(96, 165, 250, .45);
+            border-radius: .75rem;
+            background: rgba(30, 41, 59, .72);
+        }
+        .score-mode-label { color: #bfdbfe; font-size: .82rem; font-weight: 900; white-space: nowrap; }
+        .score-mode-options { display: flex; min-width: 0; }
+        .score-mode-options label { flex: 1; min-width: 0; cursor: pointer; }
+        .score-mode-options input { position: absolute; opacity: 0; pointer-events: none; }
+        .score-mode-options span { display:block; padding:.45rem .65rem; text-align:center; color:#cbd5e1; font-size:.8rem; font-weight:900; border:1px solid #475569; background:#0f172a; }
+        .score-mode-options label:first-child span { border-radius:.45rem 0 0 .45rem; }
+        .score-mode-options label:last-child span { border-radius:0 .45rem .45rem 0; border-left:0; }
+        .score-mode-options input:checked + span { color:#fef08a; background:#14532d; border-color:#4ade80; box-shadow:inset 0 0 0 1px #4ade80; }
+        .score-mode-options input:focus-visible + span { outline:2px solid #facc15; outline-offset:2px; position:relative; z-index:1; }
+        .score-mode-helper, .score-mode-note { grid-column: 1 / -1; margin:0; font-size:.76rem; line-height:1.35; }
+        .score-mode-helper { color:#bfdbfe; }
+        .score-mode-note { color:#94a3b8; }
+        @media (max-width: 520px) { .score-mode-control { grid-template-columns:1fr; } }
+
         .score-group {
             border: 1px solid #475569;
             border-radius: .75rem;

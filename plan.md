@@ -312,6 +312,13 @@ Biến màn hình có hai Pokémon và nút điểm thành một lượt học n
 
 ---
 
+## E. BALANCED / RANDOM CHO ĐIỂM THẺ THƯỜNG (2026-12-06) — ĐÃ THỰC HIỆN
+
+- **Balanced mặc định:** ngưỡng duy nhất `T = 1,5 × ((Min cộng + Max cộng) ÷ 2)`. `|chênh điểm| < T`: cả hai 30% Bomb và bốc toàn khoảng. Tại/vượt ngưỡng: đội dẫn đúng `2/3` Bomb, đội thấp 15%; dùng cùng T để lọc mức điểm kéo hai đội gần nhau. Không làm tròn T.
+- **Random:** không đọc điểm hai đội để quyết định Bomb hay mức điểm; sau lá thường đầu tiên, Bomb luôn 30% và mức điểm bốc từ toàn khoảng đang đặt.
+- **Giao diện/lưu:** Score Mode có Balanced/Random, thay đổi áp dụng ngay cho lá thường tiếp theo, không làm reset ván. Lựa chọn nằm trong lưu thường và bản sao lưu; dữ liệu cũ/giá trị lạ mặc định Balanced.
+- **Nghiệm thu trước phát hành:** test Node kiểm tra biên ngưỡng, xác suất, full-range Random, lưu/khôi phục; kiểm tra trình duyệt thật: đổi mode không thay điểm hoặc tạo lại 20+20 thẻ, tải lại vẫn nhớ mode, helper đổi theo Min/Max. Cache-buster nâng `?v=27`.
+
 ## C. QUY TẮC NGHIỆM THU CHUNG (mọi task)
 1. `node --check js/game.js && node --check js/config.js` → 0 lỗi cú pháp.
 2. Mở game thật (Pages/localhost), bấm thật: không "Missing Data", không lỗi console.

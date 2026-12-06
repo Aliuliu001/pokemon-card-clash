@@ -82,6 +82,13 @@ Sửa phần Input nhập ảnh, tạo chủ đề bị chồng chéo lên nhau 
 - [x] **Task 30**: Team Challenge: avatar đội thắng lắc và sáng viền trong lúc quay điểm, khóa hai lựa chọn và chỉ cộng một lần.
 - [x] **Task 31**: Bonus sáu Pokémon Fire/Water/Grass/Electric/Psychic/Ghost, sáu màu, lựa chọn ngẫu nhiên không trùng, layout galaxy 3×2.
 
+## Balanced / Random điểm thường (anh duyệt 2026-12-06)
+
+- [x] **Task 32**: Thêm lựa chọn `Balanced` (mặc định) / `Random`, đổi áp dụng ngay cho lá thường kế tiếp, không khởi động lại ván.
+- [x] **Task 33**: Balanced dùng một ngưỡng duy nhất `1,5 × ((Min cộng + Max cộng) ÷ 2)` cho cả Bomb và chọn mức điểm; tại/vượt ngưỡng: đội dẫn `2/3` Bomb, đội thấp `15%`; dưới ngưỡng cả hai `30%`.
+- [x] **Task 34**: Random luôn Bomb 30% sau lá thường đầu tiên, không đọc điểm hai đội và bốc trên toàn bộ khoảng Min/Max.
+- [x] **Task 35**: Lưu lựa chọn qua tải lại và bản sao lưu; dữ liệu cũ/lỗi tự về Balanced. Đã chạy test Node và kiểm tra trình duyệt thật trước khi phát hành.
+
 ## Skill Arena: Avatar động & học tập có chiến thuật (anh duyệt lập kế hoạch 2026-10-24)
 
 - [ ] **Task 16**: Hai Pokémon ở màn kỹ năng lấy Avatar đúng Stage của đội đang chơi và đối thủ
